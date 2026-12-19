@@ -1,0 +1,1412 @@
+{
+  "seed_keyword": "北京胡同",
+  "note_type": "普通笔记",
+  "target_unique_notes": 10000,
+  "started_at_utc": "2026-12-19T10:10:10.883902+00:00",
+  "finished_at_utc": "2026-12-19T10:21:06.686983+00:00",
+  "duration_seconds": 655.8,
+  "global_stop_reason": "budget_cap_reached",
+  "global_error": null,
+  "total_jobs_executed": 67,
+  "total_keywords_searched": 47,
+  "total_live_pages_charged": 542,
+  "total_ckpt_pages_reused": 15,
+  "total_raw_records": 11113,
+  "total_unique_notes_collected": 7110,
+  "saved_csv_rows": 7110,
+  "estimated_run_cost_usd": 17.3982,
+  "account_monthly_usage_usd_after_run": 18.1903,
+  "output_csv": "data/beijing_hutong_10k.csv",
+  "csv_columns": [
+    "rank",
+    "search_keyword",
+    "note_id",
+    "title",
+    "author_nickname",
+    "author_id",
+    "liked_count_raw",
+    "liked_count",
+    "collected_count",
+    "comment_count",
+    "note_type",
+    "note_url",
+    "cover_url"
+  ],
+  "likes_max": 82416,
+  "likes_min": 0,
+  "likes_median": 27,
+  "notes_by_search_keyword": [
+    {
+      "keyword": "北京胡同",
+      "unique_notes": 493
+    },
+    {
+      "keyword": "北京胡同美食",
+      "unique_notes": 430
+    },
+    {
+      "keyword": "北京胡同四合院",
+      "unique_notes": 368
+    },
+    {
+      "keyword": "五道营胡同",
+      "unique_notes": 346
+    },
+    {
+      "keyword": "北京胡同打卡",
+      "unique_notes": 299
+    },
+    {
+      "keyword": "北京胡同拍照",
+      "unique_notes": 270
+    },
+    {
+      "keyword": "胡同里的美食",
+      "unique_notes": 264
+    },
+    {
+      "keyword": "北京胡同秋天",
+      "unique_notes": 248
+    },
+    {
+      "keyword": "辛寺胡同",
+      "unique_notes": 248
+    },
+    {
+      "keyword": "北京胡同攻略",
+      "unique_notes": 237
+    },
+    {
+      "keyword": "东四胡同",
+      "unique_notes": 230
+    },
+    {
+      "keyword": "北京胡同探店",
+      "unique_notes": 224
+    },
+    {
+      "keyword": "老胡同",
+      "unique_notes": 223
+    },
+    {
+      "keyword": "胡同生活",
+      "unique_notes": 221
+    },
+    {
+      "keyword": "北京胡同推荐",
+      "unique_notes": 194
+    },
+    {
+      "keyword": "史家胡同",
+      "unique_notes": 192
+    },
+    {
+      "keyword": "砖塔胡同",
+      "unique_notes": 191
+    },
+    {
+      "keyword": "北京胡同咖啡",
+      "unique_notes": 171
+    },
+    {
+      "keyword": "北京胡同路线",
+      "unique_notes": 160
+    },
+    {
+      "keyword": "老北京胡同",
+      "unique_notes": 154
+    },
+    {
+      "keyword": "什刹海胡同",
+      "unique_notes": 154
+    },
+    {
+      "keyword": "在胡同里遇见北京的秋天",
+      "unique_notes": 140
+    },
+    {
+      "keyword": "北京胡同冬天",
+      "unique_notes": 135
+    },
+    {
+      "keyword": "烟袋斜街",
+      "unique_notes": 131
+    },
+    {
+      "keyword": "八大胡同",
+      "unique_notes": 121
+    },
+    {
+      "keyword": "南锣鼓巷",
+      "unique_notes": 117
+    },
+    {
+      "keyword": "青云胡同",
+      "unique_notes": 114
+    },
+    {
+      "keyword": "杨梅竹斜街",
+      "unique_notes": 108
+    },
+    {
+      "keyword": "国子监胡同",
+      "unique_notes": 104
+    },
+    {
+      "keyword": "帽儿胡同",
+      "unique_notes": 102
+    },
+    {
+      "keyword": "黑芝麻胡同",
+      "unique_notes": 89
+    },
+    {
+      "keyword": "北京胡同漫步",
+      "unique_notes": 81
+    },
+    {
+      "keyword": "北京胡同小众",
+      "unique_notes": 64
+    },
+    {
+      "keyword": "北京胡同citywalk",
+      "unique_notes": 60
+    },
+    {
+      "keyword": "前门胡同",
+      "unique_notes": 60
+    },
+    {
+      "keyword": "北锣鼓巷",
+      "unique_notes": 50
+    },
+    {
+      "keyword": "但胡同",
+      "unique_notes": 49
+    },
+    {
+      "keyword": "北京胡同穿搭",
+      "unique_notes": 40
+    },
+    {
+      "keyword": "恭俭胡同",
+      "unique_notes": 40
+    },
+    {
+      "keyword": "北京胡同雪景",
+      "unique_notes": 40
+    },
+    {
+      "keyword": "西四胡同",
+      "unique_notes": 31
+    },
+    {
+      "keyword": "北京胡同民宿",
+      "unique_notes": 29
+    },
+    {
+      "keyword": "方家胡同",
+      "unique_notes": 28
+    },
+    {
+      "keyword": "白塔寺胡同",
+      "unique_notes": 16
+    },
+    {
+      "keyword": "后海胡同",
+      "unique_notes": 16
+    },
+    {
+      "keyword": "雍和宫胡同",
+      "unique_notes": 15
+    },
+    {
+      "keyword": "南锣鼓巷胡同",
+      "unique_notes": 13
+    }
+  ],
+  "jobs": [
+    {
+      "keyword": "北京胡同",
+      "sort": "最多点赞",
+      "pages_range": "1-15 (checkpoint)",
+      "heat_score": 1000000,
+      "sources": [
+        "primary_checkpoint"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 15,
+      "raw_records": 300,
+      "new_unique_notes": 273,
+      "stop_reason": "reused_from_prior_run",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "在胡同里遇见北京的秋天",
+      "sort": "最新",
+      "pages_range": "skipped",
+      "heat_score": 17634,
+      "sources": [
+        "hashtag"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 0,
+      "raw_records": 0,
+      "new_unique_notes": 0,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "北京胡同穿搭",
+      "sort": "最新",
+      "pages_range": "1-1",
+      "heat_score": 19215,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 1,
+      "pages_reused_ckpt": 0,
+      "raw_records": 20,
+      "new_unique_notes": 16,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0321
+    },
+    {
+      "keyword": "北京胡同citywalk",
+      "sort": "最新",
+      "pages_range": "1-1",
+      "heat_score": 152467,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 1,
+      "pages_reused_ckpt": 0,
+      "raw_records": 20,
+      "new_unique_notes": 16,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0321
+    },
+    {
+      "keyword": "北京胡同",
+      "sort": "最多点赞",
+      "pages_range": "16-18",
+      "heat_score": 999996,
+      "sources": [
+        "primary_continue"
+      ],
+      "pages_fetched_live": 3,
+      "pages_reused_ckpt": 0,
+      "raw_records": 60,
+      "new_unique_notes": 27,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.0963
+    },
+    {
+      "keyword": "东四胡同",
+      "sort": "最新",
+      "pages_range": "skipped",
+      "heat_score": 10413,
+      "sources": [
+        "custom",
+        "hashtag",
+        "phrase"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 0,
+      "raw_records": 0,
+      "new_unique_notes": 0,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "北京胡同小众",
+      "sort": "最新",
+      "pages_range": "1-3",
+      "heat_score": 36740,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 3,
+      "pages_reused_ckpt": 0,
+      "raw_records": 60,
+      "new_unique_notes": 32,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0963
+    },
+    {
+      "keyword": "北京胡同",
+      "sort": "最多评论",
+      "pages_range": "1-5",
+      "heat_score": 999997,
+      "sources": [
+        "primary"
+      ],
+      "pages_fetched_live": 5,
+      "pages_reused_ckpt": 0,
+      "raw_records": 100,
+      "new_unique_notes": 38,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.1605
+    },
+    {
+      "keyword": "北京胡同",
+      "sort": "最新",
+      "pages_range": "1-4",
+      "heat_score": 999999,
+      "sources": [
+        "primary"
+      ],
+      "pages_fetched_live": 4,
+      "pages_reused_ckpt": 0,
+      "raw_records": 80,
+      "new_unique_notes": 59,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.1284
+    },
+    {
+      "keyword": "北京胡同秋天",
+      "sort": "最新",
+      "pages_range": "1-4",
+      "heat_score": 74333,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 4,
+      "pages_reused_ckpt": 0,
+      "raw_records": 80,
+      "new_unique_notes": 62,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.1284
+    },
+    {
+      "keyword": "北京胡同路线",
+      "sort": "最新",
+      "pages_range": "1-7",
+      "heat_score": 162694,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 7,
+      "pages_reused_ckpt": 0,
+      "raw_records": 140,
+      "new_unique_notes": 83,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.2247
+    },
+    {
+      "keyword": "北京胡同冬天",
+      "sort": "最新",
+      "pages_range": "1-6",
+      "heat_score": 119933,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 6,
+      "pages_reused_ckpt": 0,
+      "raw_records": 120,
+      "new_unique_notes": 68,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.1926
+    },
+    {
+      "keyword": "北京胡同雪景",
+      "sort": "最新",
+      "pages_range": "skipped",
+      "heat_score": 9066,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 0,
+      "raw_records": 0,
+      "new_unique_notes": 0,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "老胡同",
+      "sort": "最新",
+      "pages_range": "1-6",
+      "heat_score": 10134,
+      "sources": [
+        "phrase"
+      ],
+      "pages_fetched_live": 6,
+      "pages_reused_ckpt": 0,
+      "raw_records": 120,
+      "new_unique_notes": 101,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.1926
+    },
+    {
+      "keyword": "北京胡同咖啡",
+      "sort": "最新",
+      "pages_range": "1-11",
+      "heat_score": 30427,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 11,
+      "pages_reused_ckpt": 0,
+      "raw_records": 220,
+      "new_unique_notes": 171,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.3531
+    },
+    {
+      "keyword": "北京胡同逛吃",
+      "sort": "最新",
+      "pages_range": "skipped",
+      "heat_score": 6300,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 0,
+      "raw_records": 0,
+      "new_unique_notes": 0,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "北京胡同",
+      "sort": "最多收藏",
+      "pages_range": "1-12",
+      "heat_score": 999998,
+      "sources": [
+        "primary"
+      ],
+      "pages_fetched_live": 12,
+      "pages_reused_ckpt": 0,
+      "raw_records": 240,
+      "new_unique_notes": 96,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.3852
+    },
+    {
+      "keyword": "南锣鼓巷胡同",
+      "sort": "最新",
+      "pages_range": "1-1",
+      "heat_score": 4794,
+      "sources": [
+        "phrase"
+      ],
+      "pages_fetched_live": 1,
+      "pages_reused_ckpt": 0,
+      "raw_records": 20,
+      "new_unique_notes": 13,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0321
+    },
+    {
+      "keyword": "北京胡同拍照",
+      "sort": "最新",
+      "pages_range": "1-18",
+      "heat_score": 33022,
+      "sources": [
+        "facet",
+        "hashtag"
+      ],
+      "pages_fetched_live": 18,
+      "pages_reused_ckpt": 0,
+      "raw_records": 360,
+      "new_unique_notes": 247,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.5778
+    },
+    {
+      "keyword": "老北京胡同",
+      "sort": "最新",
+      "pages_range": "1-10",
+      "heat_score": 8718,
+      "sources": [
+        "custom",
+        "phrase"
+      ],
+      "pages_fetched_live": 10,
+      "pages_reused_ckpt": 0,
+      "raw_records": 200,
+      "new_unique_notes": 82,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.321
+    },
+    {
+      "keyword": "北京胡同探店",
+      "sort": "最新",
+      "pages_range": "1-5",
+      "heat_score": 7077,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 5,
+      "pages_reused_ckpt": 0,
+      "raw_records": 100,
+      "new_unique_notes": 41,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.1605
+    },
+    {
+      "keyword": "北京胡同攻略",
+      "sort": "最新",
+      "pages_range": "1-17",
+      "heat_score": 49096,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 17,
+      "pages_reused_ckpt": 0,
+      "raw_records": 339,
+      "new_unique_notes": 224,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.5457
+    },
+    {
+      "keyword": "但胡同",
+      "sort": "最新",
+      "pages_range": "1-5",
+      "heat_score": 3905,
+      "sources": [
+        "phrase"
+      ],
+      "pages_fetched_live": 5,
+      "pages_reused_ckpt": 0,
+      "raw_records": 100,
+      "new_unique_notes": 49,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1605
+    },
+    {
+      "keyword": "方家胡同",
+      "sort": "最新",
+      "pages_range": "1-2",
+      "heat_score": 2162,
+      "sources": [
+        "custom",
+        "phrase"
+      ],
+      "pages_fetched_live": 2,
+      "pages_reused_ckpt": 0,
+      "raw_records": 40,
+      "new_unique_notes": 28,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0642
+    },
+    {
+      "keyword": "北京胡同打卡",
+      "sort": "最新",
+      "pages_range": "1-18",
+      "heat_score": 13437,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 18,
+      "pages_reused_ckpt": 0,
+      "raw_records": 360,
+      "new_unique_notes": 240,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.5778
+    },
+    {
+      "keyword": "北京胡同漫步",
+      "sort": "最新",
+      "pages_range": "1-10",
+      "heat_score": 4868,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 10,
+      "pages_reused_ckpt": 0,
+      "raw_records": 200,
+      "new_unique_notes": 81,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.321
+    },
+    {
+      "keyword": "北京胡同推荐",
+      "sort": "最新",
+      "pages_range": "1-15",
+      "heat_score": 9706,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 15,
+      "pages_reused_ckpt": 0,
+      "raw_records": 300,
+      "new_unique_notes": 132,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.4815
+    },
+    {
+      "keyword": "北京胡同民宿",
+      "sort": "最新",
+      "pages_range": "1-2",
+      "heat_score": 2327,
+      "sources": [
+        "custom",
+        "facet"
+      ],
+      "pages_fetched_live": 2,
+      "pages_reused_ckpt": 0,
+      "raw_records": 40,
+      "new_unique_notes": 29,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0642
+    },
+    {
+      "keyword": "北京胡同四合院",
+      "sort": "最新",
+      "pages_range": "1-18",
+      "heat_score": 10334,
+      "sources": [
+        "custom",
+        "facet"
+      ],
+      "pages_fetched_live": 18,
+      "pages_reused_ckpt": 0,
+      "raw_records": 359,
+      "new_unique_notes": 286,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.5778
+    },
+    {
+      "keyword": "北京胡同美食",
+      "sort": "最新",
+      "pages_range": "1-18",
+      "heat_score": 9190,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 18,
+      "pages_reused_ckpt": 0,
+      "raw_records": 359,
+      "new_unique_notes": 317,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.5778
+    },
+    {
+      "keyword": "五道营胡同",
+      "sort": "最新",
+      "pages_range": "1-18",
+      "heat_score": 10115,
+      "sources": [
+        "custom",
+        "phrase"
+      ],
+      "pages_fetched_live": 18,
+      "pages_reused_ckpt": 0,
+      "raw_records": 359,
+      "new_unique_notes": 309,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.5778
+    },
+    {
+      "keyword": "北京胡同咖啡",
+      "sort": "最多点赞",
+      "pages_range": "skipped",
+      "heat_score": 30427,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 0,
+      "raw_records": 0,
+      "new_unique_notes": 0,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "北京胡同攻略",
+      "sort": "最多点赞",
+      "pages_range": "1-1",
+      "heat_score": 49096,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 1,
+      "pages_reused_ckpt": 0,
+      "raw_records": 20,
+      "new_unique_notes": 13,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0321
+    },
+    {
+      "keyword": "北京胡同拍照",
+      "sort": "最多点赞",
+      "pages_range": "1-4",
+      "heat_score": 33022,
+      "sources": [
+        "facet",
+        "hashtag"
+      ],
+      "pages_fetched_live": 4,
+      "pages_reused_ckpt": 0,
+      "raw_records": 80,
+      "new_unique_notes": 23,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1284
+    },
+    {
+      "keyword": "北京胡同小众",
+      "sort": "最多点赞",
+      "pages_range": "1-4",
+      "heat_score": 36740,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 4,
+      "pages_reused_ckpt": 0,
+      "raw_records": 80,
+      "new_unique_notes": 32,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1284
+    },
+    {
+      "keyword": "北京胡同citywalk",
+      "sort": "最多点赞",
+      "pages_range": "1-6",
+      "heat_score": 152467,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 6,
+      "pages_reused_ckpt": 0,
+      "raw_records": 120,
+      "new_unique_notes": 44,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1926
+    },
+    {
+      "keyword": "北京胡同冬天",
+      "sort": "最多点赞",
+      "pages_range": "1-7",
+      "heat_score": 119933,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 7,
+      "pages_reused_ckpt": 0,
+      "raw_records": 140,
+      "new_unique_notes": 67,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.2247
+    },
+    {
+      "keyword": "北京胡同穿搭",
+      "sort": "最多点赞",
+      "pages_range": "1-2",
+      "heat_score": 19215,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 2,
+      "pages_reused_ckpt": 0,
+      "raw_records": 40,
+      "new_unique_notes": 24,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0642
+    },
+    {
+      "keyword": "北京胡同路线",
+      "sort": "最多点赞",
+      "pages_range": "1-8",
+      "heat_score": 162694,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 160,
+      "new_unique_notes": 77,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "胡同里的美食",
+      "sort": "最新",
+      "pages_range": "1-16",
+      "heat_score": 4267,
+      "sources": [
+        "hashtag"
+      ],
+      "pages_fetched_live": 16,
+      "pages_reused_ckpt": 0,
+      "raw_records": 319,
+      "new_unique_notes": 264,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.5136
+    },
+    {
+      "keyword": "五道营胡同",
+      "sort": "最多点赞",
+      "pages_range": "1-4",
+      "heat_score": 10115,
+      "sources": [
+        "custom",
+        "phrase"
+      ],
+      "pages_fetched_live": 4,
+      "pages_reused_ckpt": 0,
+      "raw_records": 80,
+      "new_unique_notes": 37,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1284
+    },
+    {
+      "keyword": "北京胡同打卡",
+      "sort": "最多点赞",
+      "pages_range": "1-8",
+      "heat_score": 13437,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 160,
+      "new_unique_notes": 59,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "辛寺胡同",
+      "sort": "最新",
+      "pages_range": "1-17",
+      "heat_score": 2336,
+      "sources": [
+        "phrase"
+      ],
+      "pages_fetched_live": 17,
+      "pages_reused_ckpt": 0,
+      "raw_records": 336,
+      "new_unique_notes": 248,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.5457
+    },
+    {
+      "keyword": "北京胡同四合院",
+      "sort": "最多点赞",
+      "pages_range": "1-8",
+      "heat_score": 10334,
+      "sources": [
+        "custom",
+        "facet"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 160,
+      "new_unique_notes": 82,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "北京胡同雪景",
+      "sort": "最多点赞",
+      "pages_range": "1-6",
+      "heat_score": 9066,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 6,
+      "pages_reused_ckpt": 0,
+      "raw_records": 120,
+      "new_unique_notes": 40,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1926
+    },
+    {
+      "keyword": "胡同生活",
+      "sort": "最新",
+      "pages_range": "1-18",
+      "heat_score": 2052,
+      "sources": [
+        "hashtag"
+      ],
+      "pages_fetched_live": 18,
+      "pages_reused_ckpt": 0,
+      "raw_records": 359,
+      "new_unique_notes": 221,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.5778
+    },
+    {
+      "keyword": "在胡同里遇见北京的秋天",
+      "sort": "最多点赞",
+      "pages_range": "1-12",
+      "heat_score": 17634,
+      "sources": [
+        "hashtag"
+      ],
+      "pages_fetched_live": 12,
+      "pages_reused_ckpt": 0,
+      "raw_records": 240,
+      "new_unique_notes": 140,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.3852
+    },
+    {
+      "keyword": "北京胡同秋天",
+      "sort": "最多点赞",
+      "pages_range": "1-15",
+      "heat_score": 74333,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 15,
+      "pages_reused_ckpt": 0,
+      "raw_records": 297,
+      "new_unique_notes": 186,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.4815
+    },
+    {
+      "keyword": "恭俭胡同",
+      "sort": "最新",
+      "pages_range": "1-2",
+      "heat_score": 6657,
+      "sources": [
+        "custom",
+        "phrase"
+      ],
+      "pages_fetched_live": 2,
+      "pages_reused_ckpt": 0,
+      "raw_records": 40,
+      "new_unique_notes": 40,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0642
+    },
+    {
+      "keyword": "老胡同",
+      "sort": "最多点赞",
+      "pages_range": "1-10",
+      "heat_score": 10134,
+      "sources": [
+        "phrase"
+      ],
+      "pages_fetched_live": 10,
+      "pages_reused_ckpt": 0,
+      "raw_records": 200,
+      "new_unique_notes": 122,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.321
+    },
+    {
+      "keyword": "北锣鼓巷",
+      "sort": "最新",
+      "pages_range": "1-5",
+      "heat_score": 390,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 5,
+      "pages_reused_ckpt": 0,
+      "raw_records": 100,
+      "new_unique_notes": 50,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.1605
+    },
+    {
+      "keyword": "东四胡同",
+      "sort": "最多点赞",
+      "pages_range": "1-15",
+      "heat_score": 10413,
+      "sources": [
+        "custom",
+        "hashtag",
+        "phrase"
+      ],
+      "pages_fetched_live": 15,
+      "pages_reused_ckpt": 0,
+      "raw_records": 299,
+      "new_unique_notes": 230,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.4815
+    },
+    {
+      "keyword": "北京胡同推荐",
+      "sort": "最多点赞",
+      "pages_range": "1-9",
+      "heat_score": 9706,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 9,
+      "pages_reused_ckpt": 0,
+      "raw_records": 180,
+      "new_unique_notes": 62,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.2889
+    },
+    {
+      "keyword": "北京胡同美食",
+      "sort": "最多点赞",
+      "pages_range": "1-11",
+      "heat_score": 9190,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 11,
+      "pages_reused_ckpt": 0,
+      "raw_records": 220,
+      "new_unique_notes": 113,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.3531
+    },
+    {
+      "keyword": "西四胡同",
+      "sort": "最新",
+      "pages_range": "1-2",
+      "heat_score": 355,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 2,
+      "pages_reused_ckpt": 0,
+      "raw_records": 38,
+      "new_unique_notes": 31,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0642
+    },
+    {
+      "keyword": "杨梅竹斜街",
+      "sort": "最新",
+      "pages_range": "1-8",
+      "heat_score": 380,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 160,
+      "new_unique_notes": 108,
+      "stop_reason": "no_new_notes_in_keyword",
+      "error": null,
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "鼓楼胡同",
+      "sort": "最新",
+      "pages_range": "skipped",
+      "heat_score": 320,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 0,
+      "pages_reused_ckpt": 0,
+      "raw_records": 0,
+      "new_unique_notes": 0,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.0
+    },
+    {
+      "keyword": "南锣鼓巷",
+      "sort": "最新",
+      "pages_range": "1-9",
+      "heat_score": 395,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 9,
+      "pages_reused_ckpt": 0,
+      "raw_records": 176,
+      "new_unique_notes": 117,
+      "stop_reason": "api_error",
+      "error": "RuntimeError: Actor run status=FAILED: The data service could not complete this request.",
+      "estimated_cost_usd": 0.2889
+    },
+    {
+      "keyword": "北京胡同探店",
+      "sort": "最多点赞",
+      "pages_range": "1-15",
+      "heat_score": 7077,
+      "sources": [
+        "facet"
+      ],
+      "pages_fetched_live": 15,
+      "pages_reused_ckpt": 0,
+      "raw_records": 299,
+      "new_unique_notes": 183,
+      "stop_reason": "max_pages_per_job",
+      "error": null,
+      "estimated_cost_usd": 0.4815
+    },
+    {
+      "keyword": "雍和宫胡同",
+      "sort": "最新",
+      "pages_range": "1-2",
+      "heat_score": 310,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 2,
+      "pages_reused_ckpt": 0,
+      "raw_records": 39,
+      "new_unique_notes": 15,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.0642
+    },
+    {
+      "keyword": "白塔寺胡同",
+      "sort": "最新",
+      "pages_range": "1-1",
+      "heat_score": 300,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 1,
+      "pages_reused_ckpt": 0,
+      "raw_records": 20,
+      "new_unique_notes": 16,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.0321
+    },
+    {
+      "keyword": "前门胡同",
+      "sort": "最新",
+      "pages_range": "1-4",
+      "heat_score": 315,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 4,
+      "pages_reused_ckpt": 0,
+      "raw_records": 80,
+      "new_unique_notes": 60,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.1284
+    },
+    {
+      "keyword": "史家胡同",
+      "sort": "最新",
+      "pages_range": "1-11",
+      "heat_score": 375,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 11,
+      "pages_reused_ckpt": 0,
+      "raw_records": 220,
+      "new_unique_notes": 192,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.3531
+    },
+    {
+      "keyword": "国子监胡同",
+      "sort": "最新",
+      "pages_range": "1-8",
+      "heat_score": 360,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 157,
+      "new_unique_notes": 104,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "后海胡同",
+      "sort": "最新",
+      "pages_range": "1-1",
+      "heat_score": 305,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 1,
+      "pages_reused_ckpt": 0,
+      "raw_records": 20,
+      "new_unique_notes": 16,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.0321
+    },
+    {
+      "keyword": "黑芝麻胡同",
+      "sort": "最新",
+      "pages_range": "1-7",
+      "heat_score": 325,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 7,
+      "pages_reused_ckpt": 0,
+      "raw_records": 139,
+      "new_unique_notes": 89,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.2247
+    },
+    {
+      "keyword": "老北京胡同",
+      "sort": "最多点赞",
+      "pages_range": "1-14",
+      "heat_score": 8718,
+      "sources": [
+        "custom",
+        "phrase"
+      ],
+      "pages_fetched_live": 14,
+      "pages_reused_ckpt": 0,
+      "raw_records": 280,
+      "new_unique_notes": 72,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.4494
+    },
+    {
+      "keyword": "砖塔胡同",
+      "sort": "最新",
+      "pages_range": "1-11",
+      "heat_score": 365,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 11,
+      "pages_reused_ckpt": 0,
+      "raw_records": 220,
+      "new_unique_notes": 191,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.3531
+    },
+    {
+      "keyword": "什刹海胡同",
+      "sort": "最新",
+      "pages_range": "1-11",
+      "heat_score": 370,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 11,
+      "pages_reused_ckpt": 0,
+      "raw_records": 220,
+      "new_unique_notes": 154,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.3531
+    },
+    {
+      "keyword": "青云胡同",
+      "sort": "最新",
+      "pages_range": "1-7",
+      "heat_score": 330,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 7,
+      "pages_reused_ckpt": 0,
+      "raw_records": 140,
+      "new_unique_notes": 114,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.2247
+    },
+    {
+      "keyword": "烟袋斜街",
+      "sort": "最新",
+      "pages_range": "1-8",
+      "heat_score": 350,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 159,
+      "new_unique_notes": 131,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "帽儿胡同",
+      "sort": "最新",
+      "pages_range": "1-8",
+      "heat_score": 345,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 8,
+      "pages_reused_ckpt": 0,
+      "raw_records": 160,
+      "new_unique_notes": 102,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.2568
+    },
+    {
+      "keyword": "八大胡同",
+      "sort": "最新",
+      "pages_range": "1-7",
+      "heat_score": 340,
+      "sources": [
+        "curated"
+      ],
+      "pages_fetched_live": 7,
+      "pages_reused_ckpt": 0,
+      "raw_records": 140,
+      "new_unique_notes": 121,
+      "stop_reason": "budget_cap_reached",
+      "error": null,
+      "estimated_cost_usd": 0.2247
+    }
+  ]
+}
