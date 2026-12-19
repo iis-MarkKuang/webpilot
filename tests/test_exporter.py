@@ -102,7 +102,11 @@ def test_normalize_dedupe_sort_and_export_live_shape(tmp_path):
                     {
                         "url": "https://img.example/preview.jpg",
                         "url_size_large": "https://img.example/large.jpg",
-                    }
+                    },
+                    {
+                        "url": "https://img.example/second.jpg",
+                        "url_size_large": "https://img.example/second_large.jpg",
+                    },
                 ],
                 "cover_image_index": 0,
             },
@@ -126,15 +130,20 @@ def test_normalize_dedupe_sort_and_export_live_shape(tmp_path):
 
     norm_first = normalize_search_note(items[0])
     assert norm_first["title"] == "第一行胡同描述"
+    assert norm_first["desc"] == "第一行胡同描述\n第二行"
     assert norm_first["author_id"] == "u1"
     assert norm_first["liked_count"] == 12000
     assert norm_first["note_url"] == "https://www.xiaohongshu.com/explore/id_low"
+    assert norm_first["image_count"] == 1
+    assert norm_first["image_urls"] == "https://img.example/low.jpg"
 
     ranked = dedupe_and_sort_notes(items, limit=2, include_raw=True)
     assert len(ranked) == 2
     assert ranked[0]["rank"] == 1
     assert ranked[0]["note_id"] == "id_high"
     assert ranked[0]["cover_url"] == "https://img.example/large.jpg"
+    assert ranked[0]["image_count"] == 2
+    assert ranked[0]["image_urls"] == "https://img.example/large.jpg | https://img.example/second_large.jpg"
     assert ranked[1]["rank"] == 2
     assert ranked[1]["note_id"] == "id_low"
     assert "raw" in ranked[0]
@@ -148,10 +157,14 @@ def test_normalize_dedupe_sort_and_export_live_shape(tmp_path):
     with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
         reader = csv.DictReader(f)
         assert tuple(reader.fieldnames or ()) == NOTE_CSV_COLUMNS
+        assert NOTE_CSV_COLUMNS[-2:] == ("image_count", "image_urls")
         rows = list(reader)
         assert len(rows) == 2
         assert rows[0]["rank"] == "1"
         assert rows[0]["liked_count"] == "29423"
+        assert rows[0]["image_count"] == "2"
+        assert rows[0]["image_urls"] == "https://img.example/large.jpg | https://img.example/second_large.jpg"
+        assert rows[1]["desc"] == "第一行胡同描述\n第二行"
         assert rows[1]["liked_count_raw"] == "1.2万"
         assert rows[1]["liked_count"] == "12000"
 

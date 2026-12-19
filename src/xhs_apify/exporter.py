@@ -17,6 +17,7 @@ NOTE_CSV_COLUMNS = (
     "search_keyword",
     "note_id",
     "title",
+    "desc",
     "author_nickname",
     "author_id",
     "liked_count_raw",
@@ -26,6 +27,8 @@ NOTE_CSV_COLUMNS = (
     "note_type",
     "note_url",
     "cover_url",
+    "image_count",
+    "image_urls",
 )
 
 _COUNT_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*([亿万千wWkK])?")
@@ -98,6 +101,34 @@ def _extract_cover_url(data: dict[str, Any]) -> str:
     return ""
 
 
+def _extract_image_urls(data: dict[str, Any]) -> list[str]:
+    urls: list[str] = []
+    seen: set[str] = set()
+
+    images_list = data.get("images_list")
+    if isinstance(images_list, list):
+        for img in images_list:
+            url = ""
+            if isinstance(img, dict):
+                for key in ("url_size_large", "url", "url_default", "original"):
+                    val = img.get(key)
+                    if isinstance(val, str) and val.strip():
+                        url = val.strip()
+                        break
+            elif isinstance(img, str) and img.strip():
+                url = img.strip()
+            if url and url not in seen:
+                seen.add(url)
+                urls.append(url)
+
+    if not urls:
+        cover_url = _extract_cover_url(data)
+        if cover_url:
+            urls.append(cover_url)
+
+    return urls
+
+
 def normalize_search_note(
     item: dict[str, Any],
     *,
@@ -115,10 +146,13 @@ def normalize_search_note(
     note_id_raw = _pick_first(merged, "id", "note_id") or item.get("record_id") or ""
     note_id = str(note_id_raw).strip()
 
+    desc_raw = _pick_first(merged, "desc", "content")
+    desc = str(desc_raw).strip() if desc_raw is not None else ""
+
     title_raw = _pick_first(merged, "title", "display_title")
     title = str(title_raw).replace("\n", " ").strip() if title_raw is not None else ""
     if not title:
-        title = _first_desc_line(merged.get("desc"))
+        title = _first_desc_line(desc)
 
     user_obj = merged.get("user") or merged.get("user_info")
     if isinstance(user_obj, dict):
@@ -150,10 +184,14 @@ def normalize_search_note(
         else str(item.get("search_keyword") or merged.get("search_keyword") or "").strip()
     )
 
+    image_urls = _extract_image_urls(merged)
+    cover_url = _extract_cover_url(merged) or (image_urls[0] if image_urls else "")
+
     record: dict[str, Any] = {
         "search_keyword": resolved_keyword,
         "note_id": note_id,
         "title": title,
+        "desc": desc,
         "author_nickname": author_nickname,
         "author_id": author_id,
         "liked_count_raw": "" if liked_raw is None else str(liked_raw),
@@ -162,7 +200,9 @@ def normalize_search_note(
         "comment_count": parse_chinese_count(comment_raw),
         "note_type": note_type,
         "note_url": note_url,
-        "cover_url": _extract_cover_url(merged),
+        "cover_url": cover_url,
+        "image_count": len(image_urls),
+        "image_urls": " | ".join(image_urls),
     }
     if include_raw:
         record["raw"] = item
@@ -211,7 +251,16 @@ def write_notes_csv(
     writer = csv.DictWriter(buf, fieldnames=list(NOTE_CSV_COLUMNS), extrasaction="ignore")
     writer.writeheader()
     for note in notes:
-        writer.writerow({k: "" if note.get(k) is None else note.get(k) for k in NOTE_CSV_COLUMNS})
+        row: dict[str, Any] = {}
+        for k in NOTE_CSV_COLUMNS:
+            val = note.get(k)
+            if val is None:
+                row[k] = ""
+            elif isinstance(val, list):
+                row[k] = " | ".join(str(x) for x in val if x is not None and str(x).strip())
+            else:
+                row[k] = val
+        writer.writerow(row)
     write_output(buf.getvalue(), output_path, utf8_bom=utf8_bom)
 
 
