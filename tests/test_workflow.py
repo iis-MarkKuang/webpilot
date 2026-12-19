@@ -293,3 +293,60 @@ def test_cli_workflow_and_tool_schema(tmp_path, capsys):
     assert summary["stop_reason"] == "has_more_false"
     assert summary["returned_notes_count"] == 9
     assert out_csv.exists()
+
+
+def test_workflow_strict_match_and_duplicate_tolerance():
+    exact_note = _make_note("s1", 300)
+    synonym_note = {
+        "action": "search",
+        "record_id": "s2",
+        "data": {
+            "id": "s2",
+            "title": "【京城秋日漫游】家门口的五道营",
+            "desc": "老城区的秋天真美",
+            "type": "normal",
+            "liked_count": 999,
+            "collected_count": 50,
+            "comments_count": 10,
+            "user": {"userid": "u2", "nickname": "博主2"},
+            "images_list": [],
+        },
+    }
+    desc_exact_note = {
+        "action": "search",
+        "record_id": "s3",
+        "data": {
+            "id": "s3",
+            "title": "秋日漫步",
+            "desc": "周末去逛了北京胡同，太舒服了",
+            "type": "normal",
+            "liked_count": 500,
+            "collected_count": 30,
+            "comments_count": 5,
+            "user": {"userid": "u3", "nickname": "博主3"},
+            "images_list": [],
+        },
+    }
+
+    client = ScriptedSearchClient(
+        pages={
+            1: [exact_note, synonym_note],
+            2: [exact_note, synonym_note],  # 1st duplicate-only page
+            3: [desc_exact_note],           # fresh page after 1 dup page
+            4: [],
+        }
+    )
+
+    res = search_notes_workflow(
+        tag="北京胡同",
+        sort="最多点赞",
+        total_count=100,
+        page_size=20,
+        strict_match=True,
+        max_consecutive_duplicate_pages=2,
+        client=client,
+    )
+
+    assert client.requested_pages == [1, 2, 3, 4]
+    assert res.stop_reason == "empty_page"
+    assert [n["note_id"] for n in res.notes] == ["s3", "s1"]

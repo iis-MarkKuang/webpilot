@@ -234,6 +234,17 @@ def build_parser() -> argparse.ArgumentParser:
     p_wf.add_argument("--note-time", choices=SEARCH_NOTE_TIMES, default="不限", help="发布时间范围过滤")
     p_wf.add_argument("--max-pages", type=int, default=None, help="可选：硬性最大翻页上限")
     p_wf.add_argument("--max-budget-usd", type=float, default=None, help="可选：工作流最高预算（USD）")
+    p_wf.add_argument(
+        "--max-duplicate-pages",
+        type=int,
+        default=1,
+        help="连续多少页无新增去重笔记时立刻停止（默认 1）",
+    )
+    p_wf.add_argument(
+        "--strict-match",
+        action="store_true",
+        help="仅保留标题或正文严格包含完整 tag 字符串的笔记（默认保留小红书原生语义/近义词召回）",
+    )
     p_wf.add_argument("--checkpoint-dir", type=Path, default=None, help="可选：每页落盘与断点续传目录")
     p_wf.add_argument("--output-json", type=Path, default=None, help="导出规范化 JSON 文件路径")
     p_wf.add_argument("--output-csv", type=Path, default=None, help="导出规范化 CSV 文件路径（自动带 UTF-8 BOM）")
@@ -319,6 +330,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     note_time=args.note_time,
                     max_pages=args.max_pages,
                     max_budget_usd=args.max_budget_usd,
+                    max_consecutive_duplicate_pages=args.max_duplicate_pages,
                     actor_id=args.actor_id,
                 )
                 print(json.dumps(plan, ensure_ascii=False, indent=2))
@@ -343,6 +355,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 note_time=args.note_time,
                 max_pages=args.max_pages,
                 max_budget_usd=args.max_budget_usd,
+                max_consecutive_duplicate_pages=args.max_duplicate_pages,
+                strict_match=args.strict_match,
                 checkpoint_dir=args.checkpoint_dir,
                 output_json=args.output_json,
                 output_csv=args.output_csv,

@@ -97,6 +97,17 @@ SEARCH_NOTES_TOOL_SCHEMA: dict[str, Any] = {
                     "minimum": 0,
                     "description": "可选：本次工作流的最高费用预算（USD），达到后提前停止并返回已采结果。",
                 },
+                "max_consecutive_duplicate_pages": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1,
+                    "description": "可选：连续多少页新增去重笔记为 0 时触发早停（默认 1）。",
+                },
+                "strict_match": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "可选：是否只保留标题或正文严格包含完整 tag 字符串的笔记（默认 false，保留小红书原生语义/近义词召回）。",
+                },
                 "checkpoint_dir": {
                     "type": "string",
                     "description": "可选：每页落盘目录，支持中断后断点续传（已保存页不重复扣费）。",
@@ -354,6 +365,19 @@ def _save_checkpoint_page(path: Path, page: int, result: RunResult) -> None:
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
+def _matches_tag_strictly(raw_item: dict[str, Any], norm: dict[str, Any], tag: str) -> bool:
+    needle = tag.strip().lower()
+    if not needle:
+        return True
+    raw_data = raw_item.get("data") if isinstance(raw_item.get("data"), dict) else raw_item
+    if isinstance(raw_data, dict) and isinstance(raw_data.get("note_card"), dict):
+        raw_data = {**raw_data, **raw_data["note_card"]}
+    title = str((raw_data.get("title") if isinstance(raw_data, dict) else None) or norm.get("title") or "")
+    desc = str((raw_data.get("desc") if isinstance(raw_data, dict) else None) or "")
+    haystack = f"{title}\n{desc}".lower()
+    return needle in haystack
+
+
 def search_notes_workflow(
     *,
     tag: str,
@@ -366,6 +390,7 @@ def search_notes_workflow(
     max_pages: int | None = None,
     max_budget_usd: float | None = None,
     max_consecutive_duplicate_pages: int = 1,
+    strict_match: bool = False,
     checkpoint_dir: Path | str | None = None,
     output_json: Path | str | None = None,
     output_csv: Path | str | None = None,
@@ -397,6 +422,7 @@ def search_notes_workflow(
 
     notes_by_id: dict[str, dict[str, Any]] = {}
     ordered_ids: list[str] = []
+    seen_raw_ids: set[str] = set()
     page_logs: list[PageProgress] = []
     run_ids: list[str] = []
 
@@ -482,10 +508,16 @@ def search_notes_workflow(
         raw_records_returned += len(items)
 
         new_unique = 0
+        new_raw_unique = 0
         for raw_item in items:
             norm = normalize_search_note(raw_item, include_raw=include_raw)
             nid = norm["note_id"]
             if not nid:
+                continue
+            if nid not in seen_raw_ids:
+                seen_raw_ids.add(nid)
+                new_raw_unique += 1
+            if strict_match and not _matches_tag_strictly(raw_item, norm, first_page_input["keyword"]):
                 continue
             existing = notes_by_id.get(nid)
             if existing is None:
@@ -525,7 +557,7 @@ def search_notes_workflow(
             stop_reason = "reached_total_count"
             break
 
-        if new_unique == 0:
+        if new_raw_unique == 0:
             consecutive_dup_pages += 1
             if consecutive_dup_pages >= max_consecutive_duplicate_pages:
                 stop_reason = "no_new_notes"
@@ -617,6 +649,8 @@ def execute_search_notes_tool(
     note_time = str(arguments.get("note_time") or "不限")
     max_pages = arguments.get("max_pages")
     max_budget_usd = arguments.get("max_budget_usd")
+    max_dup_pages = int(arguments.get("max_consecutive_duplicate_pages", 1))
+    strict_match = bool(arguments.get("strict_match", False))
     dry_run = bool(arguments.get("dry_run", False))
 
     if dry_run:
@@ -633,6 +667,7 @@ def execute_search_notes_tool(
                 note_time=note_time,
                 max_pages=max_pages,
                 max_budget_usd=max_budget_usd,
+                max_consecutive_duplicate_pages=max_dup_pages,
                 actor_id=actor_id,
             ),
         }
@@ -647,6 +682,8 @@ def execute_search_notes_tool(
         note_time=note_time,
         max_pages=max_pages,
         max_budget_usd=max_budget_usd,
+        max_consecutive_duplicate_pages=max_dup_pages,
+        strict_match=strict_match,
         checkpoint_dir=arguments.get("checkpoint_dir"),
         output_json=arguments.get("output_json"),
         output_csv=arguments.get("output_csv"),
