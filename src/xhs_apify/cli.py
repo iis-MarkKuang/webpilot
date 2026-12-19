@@ -1,0 +1,346 @@
+"""Command-line interface for the EveryInfra Xiaohongshu Apify Actor."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any, Sequence
+
+from .client import MissingTokenError, XhsApifyClient
+from .exporter import SUPPORTED_FORMATS, format_items, infer_format, write_output
+from .schema import (
+    ACTION_SPECS,
+    COMMENTS_SORTS,
+    DEFAULT_ACTOR_ID,
+    ESTIMATED_COST_USD,
+    NOTE_NODE_TYPES,
+    PRODUCT_REVIEW_SORTS,
+    PRODUCT_SEARCH_SORTS,
+    SEARCH_NOTE_RANGES,
+    SEARCH_NOTE_TIMES,
+    SEARCH_NOTE_TYPES,
+    SEARCH_SORTS,
+    TOPIC_SORTS,
+    USER_SEARCH_TYPES,
+    ValidationError,
+    build_run_input,
+)
+
+
+def _build_common_parser() -> argparse.ArgumentParser:
+    common = argparse.ArgumentParser(add_help=False)
+    common.add_argument(
+        "--token",
+        default=None,
+        help="Apify API Token（默认读取环境变量 APIFY_API_TOKEN 或 APIFY_TOKEN / .env）",
+    )
+    common.add_argument(
+        "--actor-id",
+        default=DEFAULT_ACTOR_ID,
+        help=f"Apify Actor ID（默认: {DEFAULT_ACTOR_ID}）",
+    )
+    common.add_argument(
+        "-f",
+        "--format",
+        choices=SUPPORTED_FORMATS,
+        default=None,
+        help="输出格式：summary / json / jsonl / csv（传 --output 时可按后缀自动推断）",
+    )
+    common.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=None,
+        help="将结果写入指定文件路径（自动创建父目录）",
+    )
+    common.add_argument(
+        "--bom",
+        action="store_true",
+        help="写文件时添加 UTF-8 BOM（方便 Windows Excel 直接打开中文 CSV）",
+    )
+    common.add_argument(
+        "--max-pages",
+        type=int,
+        default=1,
+        help="最多拉取的页数（默认 1 页，避免意外产生额外费用）",
+    )
+    common.add_argument(
+        "--max-charge-usd",
+        type=float,
+        default=None,
+        help="单次运行的 Apify 费用上限（USD），例如 0.05",
+    )
+    common.add_argument(
+        "--timeout",
+        type=int,
+        default=None,
+        help="单次运行的超时时间（秒）",
+    )
+    common.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="仅校验参数并打印 run_input 与预估费用，不发起真实请求",
+    )
+    common.add_argument(
+        "--mock",
+        action="store_true",
+        help="使用本地离线示例数据运行，不消耗 Apify 额度，也不需要 Token",
+    )
+    common.add_argument(
+        "-q",
+        "--quiet",
+        action="store_true",
+        help="关闭 stderr 状态日志（适合管道处理）",
+    )
+    return common
+
+
+def build_parser() -> argparse.ArgumentParser:
+    common = _build_common_parser()
+    parser = argparse.ArgumentParser(
+        prog="xhs-apify",
+        description="小红书数据采集 CLI（基于 Apify blushing_parachute/everyinfra-xiaohongshu-api）",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    # 0. actions (list all actions + pricing)
+    subparsers.add_parser(
+        "actions",
+        help="列出所有 12 个支持的采集操作、必填参数与单次参考价格",
+    )
+
+    # 1. search
+    p_search = subparsers.add_parser("search", parents=[common], help="按关键词搜索小红书笔记")
+    p_search.add_argument("keyword", help="搜索关键词，例如 coffee")
+    p_search.add_argument("--page", type=int, default=1, help="页码（从 1 开始，默认 1）")
+    p_search.add_argument("--page-size", type=int, default=20, help="每页数量 1-100（默认 20）")
+    p_search.add_argument("--sort", choices=SEARCH_SORTS, default="综合", help="排序方式")
+    p_search.add_argument("--note-type", choices=SEARCH_NOTE_TYPES, default="不限", help="笔记类型")
+    p_search.add_argument("--note-range", choices=SEARCH_NOTE_RANGES, default="不限", help="筛选范围")
+    p_search.add_argument("--note-time", choices=SEARCH_NOTE_TIMES, default="不限", help="发布时间范围")
+    p_search.add_argument("--search-id", default="", help="续页用的 search_id（可选）")
+    p_search.add_argument("--session-id", default="", help="续页用的 session_id（可选）")
+
+    # 2. note
+    p_note = subparsers.add_parser("note", parents=[common], help="获取单条笔记详情")
+    p_note.add_argument("note_id", help="24 位十六进制 note_id")
+    p_note.add_argument(
+        "--node-type",
+        choices=NOTE_NODE_TYPES,
+        default="images",
+        help="节点类型（默认 images，官方建议优先用默认值）",
+    )
+
+    # 3. comments
+    p_comments = subparsers.add_parser("comments", parents=[common], help="获取笔记一级评论")
+    p_comments.add_argument("note_id", help="24 位十六进制 note_id")
+    p_comments.add_argument("--num", type=int, default=15, help="每页评论数 1-100（默认 15）")
+    p_comments.add_argument("--sort", choices=COMMENTS_SORTS, default="默认", help="评论排序")
+    p_comments.add_argument("--cursor", default="", help="分页游标（来自上一页 next_cursor）")
+
+    # 4. sub-comments
+    p_sub = subparsers.add_parser("sub-comments", parents=[common], help="获取某条评论的二级回复")
+    p_sub.add_argument("note_id", help="24 位十六进制 note_id")
+    p_sub.add_argument("comment_id", help="24 位十六进制 comment_id")
+    p_sub.add_argument("--num", type=int, default=10, help="每页回复数 1-100（默认 10）")
+    p_sub.add_argument("--cursor", default="", help="分页游标")
+
+    # 5. user-info
+    p_uinfo = subparsers.add_parser("user-info", parents=[common], help="获取博主主页资料")
+    p_uinfo.add_argument("user_id", help="24 位十六进制 user_id")
+
+    # 6. user-post
+    p_upost = subparsers.add_parser("user-post", parents=[common], help="获取博主发布的笔记")
+    p_upost.add_argument("user_id", help="24 位十六进制 user_id")
+    p_upost.add_argument("--cursor", default="", help="分页游标")
+
+    # 7. user-followers
+    p_ufol = subparsers.add_parser("user-followers", parents=[common], help="获取博主粉丝列表")
+    p_ufol.add_argument("user_id", help="24 位十六进制 user_id")
+    p_ufol.add_argument("--cursor", default="", help="分页游标")
+
+    # 8. user-search
+    p_usearch = subparsers.add_parser("user-search", parents=[common], help="按关键词搜索博主")
+    p_usearch.add_argument("keyword", help="博主搜索关键词")
+    p_usearch.add_argument("--page", type=int, default=1, help="页码（从 1 开始）")
+    p_usearch.add_argument("--fans-count", default="all", help="粉丝数筛选（默认 all）")
+    p_usearch.add_argument("--user-type", choices=USER_SEARCH_TYPES, default="all", help="用户类型")
+
+    # 9. topic
+    p_topic = subparsers.add_parser("topic", parents=[common], help="按话题 ID 获取笔记")
+    p_topic.add_argument("topic_id", help="话题 ID")
+    p_topic.add_argument("--sort", choices=TOPIC_SORTS, default="最新", help="排序方式")
+    p_topic.add_argument("--last-note-ct", default="", help="翻页参数 last_note_ct")
+    p_topic.add_argument("--last-note-id", default="", help="翻页参数 last_note_id（24 位十六进制）")
+    p_topic.add_argument("--cursor-score", default="", help="翻页参数 cursor_score")
+
+    # 10. product-search
+    p_psearch = subparsers.add_parser("product-search", parents=[common], help="搜索小红书商品")
+    p_psearch.add_argument("keyword", help="商品关键词")
+    p_psearch.add_argument("--page", type=int, default=1, help="页码（从 1 开始）")
+    p_psearch.add_argument("--sort", choices=PRODUCT_SEARCH_SORTS, default="综合", help="商品排序")
+    p_psearch.add_argument(
+        "--filter-tag",
+        action="append",
+        dest="filters_tags",
+        default=[],
+        help="商品筛选标签（可重复传入多个）",
+    )
+
+    # 11. product-detail
+    p_pdetail = subparsers.add_parser("product-detail", parents=[common], help="获取商品详情")
+    p_pdetail.add_argument("sku_id", help="商品 sku_id")
+
+    # 12. product-review
+    p_preview = subparsers.add_parser("product-review", parents=[common], help="获取商品评价")
+    p_preview.add_argument("new_sku_id", help="商品 new_sku_id")
+    p_preview.add_argument("--page", type=int, default=0, help="页码（从 0 开始，默认 0）")
+    p_preview.add_argument(
+        "--sort-strategy-type",
+        choices=PRODUCT_REVIEW_SORTS,
+        default="综合",
+        help="评价排序",
+    )
+
+    # 13. raw JSON input
+    p_raw = subparsers.add_parser(
+        "raw",
+        parents=[common],
+        help="直接传入完整 JSON 参数执行任意支持的 action",
+    )
+    raw_src = p_raw.add_mutually_exclusive_group(required=True)
+    raw_src.add_argument("--input-json", help='内联 JSON 字符串，例如 \'{"action":"search","keyword":"coffee"}\'')
+    raw_src.add_argument("--input-file", type=Path, help="包含 run_input 的 JSON 文件路径")
+
+    return parser
+
+
+def _extract_action_and_params(args: argparse.Namespace) -> tuple[str, dict[str, Any]]:
+    cmd = args.command
+    if cmd == "raw":
+        raw_text = (
+            args.input_file.read_text(encoding="utf-8")
+            if args.input_file is not None
+            else args.input_json
+        )
+        try:
+            data = json.loads(raw_text)
+        except json.JSONDecodeError as exc:
+            raise ValidationError(f"JSON 解析失败: {exc}") from exc
+        if not isinstance(data, dict):
+            raise ValidationError("raw 输入必须是 JSON 对象（dict）。")
+        action = str(data.get("action") or "search")
+        params = {k: v for k, v in data.items() if k != "action"}
+        return action, params
+
+    action = cmd.replace("-", "_")
+    spec = ACTION_SPECS[action]
+    params: dict[str, Any] = {}
+    for key in (*spec.required, *spec.optional):
+        if hasattr(args, key):
+            val = getattr(args, key)
+            if val is not None and val != "" and val != []:
+                params[key] = val
+    return action, params
+
+
+def _print_actions_table() -> None:
+    print("支持的 12 个小红书采集操作（EveryInfra Apify Actor）:\n")
+    print(f"{'子命令':<16} {'Action':<16} {'单次参考价(USD)':<16} {'必填参数':<24} 说明")
+    print("-" * 92)
+    for name, spec in ACTION_SPECS.items():
+        cmd = name.replace("_", "-")
+        price = f"${ESTIMATED_COST_USD[name]:.4f}"
+        req = ", ".join(spec.required)
+        print(f"{cmd:<16} {name:<16} {price:<16} {req:<24} {spec.description}")
+    print("\n提示: 每个 Apify 账号在 EveryInfra 系列 Actor 合计前 3 次请求免费，之后按次计费。")
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    if args.command == "actions":
+        _print_actions_table()
+        return 0
+
+    try:
+        action, params = _extract_action_and_params(args)
+        run_input = build_run_input(action, params)
+    except ValidationError as exc:
+        print(f"[参数错误] {exc}", file=sys.stderr)
+        return 2
+    except OSError as exc:
+        print(f"[文件错误] {exc}", file=sys.stderr)
+        return 2
+
+    if args.max_pages < 1:
+        print("[参数错误] --max-pages 必须 >= 1", file=sys.stderr)
+        return 2
+
+    unit_cost = ESTIMATED_COST_USD.get(action, 0.0)
+    est_total = unit_cost * args.max_pages
+
+    if args.dry_run:
+        preview = {
+            "actor_id": args.actor_id,
+            "run_input": run_input,
+            "max_pages": args.max_pages,
+            "estimated_max_cost_usd": round(est_total, 4),
+        }
+        print(json.dumps(preview, ensure_ascii=False, indent=2))
+        return 0
+
+    try:
+        client = XhsApifyClient(
+            token=args.token,
+            actor_id=args.actor_id,
+            mock=args.mock,
+        )
+        results = client.run_paginated(
+            action,
+            params,
+            max_pages=args.max_pages,
+            max_total_charge_usd=args.max_charge_usd,
+            timeout_secs=args.timeout,
+        )
+    except MissingTokenError as exc:
+        print(f"[缺少 Token] {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(f"[运行失败] {exc}", file=sys.stderr)
+        return 1
+
+    all_items: list[dict[str, Any]] = []
+    for res in results:
+        all_items.extend(res.items)
+
+    fmt = infer_format(args.output, args.format)
+    rendered = format_items(all_items, fmt)
+    write_output(rendered, args.output, utf8_bom=args.bom)
+
+    if not args.quiet:
+        mode_tag = "[MOCK]" if args.mock else "[LIVE]"
+        print(
+            f"{mode_tag} 完成 {action}：共 {len(results)} 页，获取 {len(all_items)} 条记录。",
+            file=sys.stderr,
+        )
+        for idx, res in enumerate(results, start=1):
+            if res.dataset_url:
+                print(f"  第 {idx} 页数据集: {res.dataset_url}", file=sys.stderr)
+        last_pag = results[-1].pagination if results else {}
+        if last_pag.get("next_cursor"):
+            print(
+                f"  下一页 cursor: {last_pag['next_cursor']}",
+                file=sys.stderr,
+            )
+        if args.output is not None:
+            print(f"  已写入文件: {args.output} ({fmt})", file=sys.stderr)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

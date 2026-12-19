@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "xhs-apify-cli"
+version = "0.1.0"
+description = "Reusable Python CLI and client for the EveryInfra Xiaohongshu (RedNote) Apify Actor"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "apify-client>=3.0.0",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+]
+
+[project.scripts]
+xhs-apify = "xhs_apify.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
