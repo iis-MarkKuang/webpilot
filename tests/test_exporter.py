@@ -5,7 +5,18 @@ import io
 import json
 from pathlib import Path
 
-from xhs_apify.exporter import flatten_dict, format_items, infer_format, write_output
+from xhs_apify.exporter import (
+    NOTE_CSV_COLUMNS,
+    dedupe_and_sort_notes,
+    flatten_dict,
+    format_items,
+    infer_format,
+    normalize_search_note,
+    parse_chinese_count,
+    write_notes_csv,
+    write_notes_json,
+    write_output,
+)
 
 
 def test_flatten_dict_nested_and_lists():
@@ -44,3 +55,106 @@ def test_format_csv_and_bom_write(tmp_path):
     write_output(csv_text, out_file, utf8_bom=True)
     raw_bytes = out_file.read_bytes()
     assert raw_bytes.startswith(b"\xef\xbb\xbf")
+
+
+def test_parse_chinese_count():
+    assert parse_chinese_count(29423) == 29423
+    assert parse_chinese_count("1,234") == 1234
+    assert parse_chinese_count("100+") == 100
+    assert parse_chinese_count("1.2万") == 12000
+    assert parse_chinese_count("3千") == 3000
+    assert parse_chinese_count("2.5W") == 25000
+    assert parse_chinese_count("1.5亿") == 150000000
+    assert parse_chinese_count(None) == 0
+    assert parse_chinese_count("") == 0
+
+
+def test_normalize_dedupe_sort_and_export_live_shape(tmp_path):
+    items = [
+        {
+            "action": "search",
+            "record_id": "id_low",
+            "data": {
+                "id": "id_low",
+                "title": None,
+                "desc": "第一行胡同描述\n第二行",
+                "type": "normal",
+                "liked_count": "1.2万",
+                "collected_count": 300,
+                "comments_count": 45,
+                "user": {"userid": "u1", "nickname": "博主甲"},
+                "images_list": [{"url": "https://img.example/low.jpg"}],
+                "cover_image_index": 0,
+            },
+        },
+        {
+            "action": "search",
+            "record_id": "id_high",
+            "data": {
+                "id": "id_high",
+                "title": "好想念冬天的北京胡同",
+                "type": "normal",
+                "liked_count": 29423,
+                "collected_count": 2425,
+                "comments_count": 1051,
+                "user": {"userid": "u2", "nickname": "L1iiovo"},
+                "images_list": [
+                    {
+                        "url": "https://img.example/preview.jpg",
+                        "url_size_large": "https://img.example/large.jpg",
+                    }
+                ],
+                "cover_image_index": 0,
+            },
+        },
+        # Duplicate of id_low with lower count should be deduplicated
+        {
+            "action": "search",
+            "record_id": "id_low",
+            "data": {
+                "id": "id_low",
+                "title": "重复项",
+                "type": "normal",
+                "liked_count": 100,
+                "collected_count": 10,
+                "comments_count": 1,
+                "user": {"userid": "u1", "nickname": "博主甲"},
+                "images_list": [],
+            },
+        },
+    ]
+
+    norm_first = normalize_search_note(items[0])
+    assert norm_first["title"] == "第一行胡同描述"
+    assert norm_first["author_id"] == "u1"
+    assert norm_first["liked_count"] == 12000
+    assert norm_first["note_url"] == "https://www.xiaohongshu.com/explore/id_low"
+
+    ranked = dedupe_and_sort_notes(items, limit=2, include_raw=True)
+    assert len(ranked) == 2
+    assert ranked[0]["rank"] == 1
+    assert ranked[0]["note_id"] == "id_high"
+    assert ranked[0]["cover_url"] == "https://img.example/large.jpg"
+    assert ranked[1]["rank"] == 2
+    assert ranked[1]["note_id"] == "id_low"
+    assert "raw" in ranked[0]
+
+    csv_path = tmp_path / "top.csv"
+    json_path = tmp_path / "top.json"
+    write_notes_csv(ranked, csv_path)
+    write_notes_json(ranked, json_path, metadata={"keyword": "北京胡同"})
+
+    assert csv_path.read_bytes().startswith(b"\xef\xbb\xbf")
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        reader = csv.DictReader(f)
+        assert tuple(reader.fieldnames or ()) == NOTE_CSV_COLUMNS
+        rows = list(reader)
+        assert len(rows) == 2
+        assert rows[0]["rank"] == "1"
+        assert rows[0]["liked_count"] == "29423"
+        assert rows[1]["liked_count_raw"] == "1.2万"
+        assert rows[1]["liked_count"] == "12000"
+
+    saved_json = json.loads(json_path.read_text(encoding="utf-8"))
+    assert saved_json["metadata"]["keyword"] == "北京胡同"
+    assert len(saved_json["notes"]) == 2

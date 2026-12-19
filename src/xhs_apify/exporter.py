@@ -5,11 +5,217 @@ from __future__ import annotations
 import csv
 import io
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any
 
 SUPPORTED_FORMATS = ("summary", "json", "jsonl", "csv")
+
+NOTE_CSV_COLUMNS = (
+    "rank",
+    "note_id",
+    "title",
+    "author_nickname",
+    "author_id",
+    "liked_count_raw",
+    "liked_count",
+    "collected_count",
+    "comment_count",
+    "note_type",
+    "note_url",
+    "cover_url",
+)
+
+_COUNT_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*([亿万千wWkK])?")
+_UNIT_MULTIPLIERS = {
+    "亿": 100_000_000,
+    "万": 10_000,
+    "w": 10_000,
+    "W": 10_000,
+    "千": 1_000,
+    "k": 1_000,
+    "K": 1_000,
+}
+
+
+def parse_chinese_count(value: Any) -> int:
+    """Parse Xiaohongshu engagement counts (ints, commas, '100+', '1.2万', '3千', etc.)."""
+    if value is None or isinstance(value, bool):
+        return 0
+    if isinstance(value, int):
+        return value
+    if isinstance(value, float):
+        return int(round(value))
+
+    text = str(value).strip().replace(",", "").replace("，", "").replace("+", "")
+    if not text:
+        return 0
+    match = _COUNT_RE.search(text)
+    if not match:
+        return 0
+    num = float(match.group(1))
+    unit = match.group(2)
+    mult = _UNIT_MULTIPLIERS.get(unit, 1) if unit else 1
+    return int(round(num * mult))
+
+
+def _first_desc_line(desc: Any, max_len: int = 80) -> str:
+    if not isinstance(desc, str):
+        return ""
+    for line in desc.splitlines():
+        cleaned = line.strip()
+        if cleaned:
+            return cleaned if len(cleaned) <= max_len else cleaned[: max_len - 1] + "…"
+    return ""
+
+
+def _extract_cover_url(data: dict[str, Any]) -> str:
+    images_list = data.get("images_list")
+    if isinstance(images_list, list) and images_list:
+        idx_raw = data.get("cover_image_index", 0)
+        idx = idx_raw if isinstance(idx_raw, int) and 0 <= idx_raw < len(images_list) else 0
+        img = images_list[idx]
+        if isinstance(img, dict):
+            for key in ("url_size_large", "url", "url_default", "original"):
+                val = img.get(key)
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+
+    cover = data.get("cover")
+    if isinstance(cover, dict):
+        for key in ("url_default", "url_pre", "url", "url_size_large"):
+            val = cover.get(key)
+            if isinstance(val, str) and val.strip():
+                return val.strip()
+
+    for key in ("cover_url", "image_url"):
+        val = data.get(key)
+        if isinstance(val, str) and val.strip():
+            return val.strip()
+
+    return ""
+
+
+def normalize_search_note(
+    item: dict[str, Any],
+    *,
+    include_raw: bool = False,
+) -> dict[str, Any]:
+    """Normalize a live EveryInfra Xiaohongshu search item into a flat structured record."""
+    data = item.get("data") if isinstance(item.get("data"), dict) else item
+    if isinstance(data.get("note_card"), dict):
+        note_card = data["note_card"]
+        merged = {**data, **note_card}
+    else:
+        merged = data
+
+    note_id_raw = _pick_first(merged, "id", "note_id") or item.get("record_id") or ""
+    note_id = str(note_id_raw).strip()
+
+    title_raw = _pick_first(merged, "title", "display_title")
+    title = str(title_raw).replace("\n", " ").strip() if title_raw is not None else ""
+    if not title:
+        title = _first_desc_line(merged.get("desc"))
+
+    user_obj = merged.get("user") or merged.get("user_info")
+    if isinstance(user_obj, dict):
+        author_nickname = str(_pick_first(user_obj, "nickname", "nick_name", "name") or "").strip()
+        author_id = str(_pick_first(user_obj, "userid", "user_id", "id") or "").strip()
+    else:
+        author_nickname = str(_pick_first(merged, "author_nickname", "nickname") or "").strip()
+        author_id = str(_pick_first(merged, "author_id", "userid", "user_id") or "").strip()
+
+    interact = merged.get("interact_info") if isinstance(merged.get("interact_info"), dict) else merged
+    liked_raw = _pick_first(interact, "liked_count", "like_count")
+    if liked_raw is None:
+        liked_raw = _pick_first(merged, "liked_count", "like_count")
+    collected_raw = _pick_first(interact, "collected_count", "collect_count")
+    if collected_raw is None:
+        collected_raw = _pick_first(merged, "collected_count", "collect_count")
+    comment_raw = _pick_first(interact, "comments_count", "comment_count")
+    if comment_raw is None:
+        comment_raw = _pick_first(merged, "comments_count", "comment_count")
+
+    note_type = str(_pick_first(merged, "type", "note_type") or "").strip()
+    note_url = str(_pick_first(merged, "note_url", "url") or "").strip()
+    if not note_url and note_id:
+        note_url = f"https://www.xiaohongshu.com/explore/{note_id}"
+
+    record: dict[str, Any] = {
+        "note_id": note_id,
+        "title": title,
+        "author_nickname": author_nickname,
+        "author_id": author_id,
+        "liked_count_raw": "" if liked_raw is None else str(liked_raw),
+        "liked_count": parse_chinese_count(liked_raw),
+        "collected_count": parse_chinese_count(collected_raw),
+        "comment_count": parse_chinese_count(comment_raw),
+        "note_type": note_type,
+        "note_url": note_url,
+        "cover_url": _extract_cover_url(merged),
+    }
+    if include_raw:
+        record["raw"] = item
+    return record
+
+
+def dedupe_and_sort_notes(
+    items: list[dict[str, Any]],
+    *,
+    limit: int | None = None,
+    include_raw: bool = False,
+) -> list[dict[str, Any]]:
+    """Deduplicate notes by note_id, sort descending by likes, trim to limit, and assign rank."""
+    by_id: dict[str, dict[str, Any]] = {}
+    for item in items:
+        norm = normalize_search_note(item, include_raw=include_raw)
+        nid = norm["note_id"]
+        if not nid:
+            continue
+        existing = by_id.get(nid)
+        if existing is None or norm["liked_count"] > existing["liked_count"]:
+            by_id[nid] = norm
+
+    sorted_notes = sorted(
+        by_id.values(),
+        key=lambda n: (n["liked_count"], n["collected_count"], n["comment_count"]),
+        reverse=True,
+    )
+    if limit is not None:
+        sorted_notes = sorted_notes[:limit]
+
+    ranked: list[dict[str, Any]] = []
+    for idx, note in enumerate(sorted_notes, start=1):
+        ranked.append({"rank": idx, **note})
+    return ranked
+
+
+def write_notes_csv(
+    notes: list[dict[str, Any]],
+    output_path: Path,
+    *,
+    utf8_bom: bool = True,
+) -> None:
+    """Write normalized ranked notes to CSV with clean fixed columns."""
+    buf = io.StringIO()
+    writer = csv.DictWriter(buf, fieldnames=list(NOTE_CSV_COLUMNS), extrasaction="ignore")
+    writer.writeheader()
+    for note in notes:
+        writer.writerow({k: "" if note.get(k) is None else note.get(k) for k in NOTE_CSV_COLUMNS})
+    write_output(buf.getvalue(), output_path, utf8_bom=utf8_bom)
+
+
+def write_notes_json(
+    notes: list[dict[str, Any]],
+    output_path: Path,
+    *,
+    metadata: dict[str, Any] | None = None,
+) -> None:
+    """Write normalized ranked notes (with optional metadata) to pretty UTF-8 JSON."""
+    payload: Any = {"metadata": metadata, "notes": notes} if metadata is not None else notes
+    content = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+    write_output(content, output_path, utf8_bom=False)
 
 
 def flatten_dict(
@@ -85,6 +291,8 @@ def _summarize_item(item: dict[str, Any], idx: int) -> str:
     fans = _pick_first(data, "fans", "fans_count")
     price = _pick_first(data, "price")
     url = _pick_first(data, "note_url", "url")
+    if not url and item.get("action") == "search" and record_id:
+        url = f"https://www.xiaohongshu.com/explore/{record_id}"
 
     headline = str(title).replace("\n", " ").strip() if title else "(无标题/原始结构)"
     if len(headline) > 72:

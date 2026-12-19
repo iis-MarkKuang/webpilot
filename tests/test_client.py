@@ -126,3 +126,97 @@ def test_apify_v3_run_model_and_cursor_pagination():
     assert fake.calls[1]["run_input"]["cursor"] == "cur_page_2"
     assert pages[0].dataset_url == "https://console.apify.com/storage/datasets/ds_1"
     assert pages[0].actual_charge_usd == pytest.approx(0.0121)
+
+
+def test_search_propagates_session_tokens_and_unpacks_nested_items():
+    run1 = SimpleNamespace(
+        id="run_s1",
+        status="SUCCEEDED",
+        default_dataset_id="ds_s1",
+        default_key_value_store_id="kv_s1",
+        usage_total_usd=Decimal("0.0321"),
+    )
+    run2 = SimpleNamespace(
+        id="run_s2",
+        status="SUCCEEDED",
+        default_dataset_id="ds_s2",
+        default_key_value_store_id="kv_s2",
+        usage_total_usd=Decimal("0.0321"),
+    )
+    fake = FakeApifyClient(
+        runs_by_call=[run1, run2],
+        datasets={
+            "ds_s1": [
+                {
+                    "action": "search",
+                    "data": {
+                        "items": [
+                            {"id": "n1", "title": "胡同1", "liked_count": 100},
+                            {"id": "n2", "title": "胡同2", "liked_count": 90},
+                        ]
+                    },
+                }
+            ],
+            "ds_s2": [
+                {"action": "search", "record_id": "n3", "data": {"id": "n3", "liked_count": 80}},
+            ],
+        },
+        kv_stores={
+            "kv_s1": {"pagination": {"search_id": "sid_abc", "session_id": "sess_xyz", "has_more": True}},
+            "kv_s2": {"pagination": {"has_more": False}},
+        },
+    )
+
+    client = XhsApifyClient(apify_client=fake)
+    pages = client.run_paginated("search", {"keyword": "北京胡同"}, max_pages=5)
+
+    assert len(pages) == 2
+    assert len(pages[0].items) == 2
+    assert pages[0].items[0]["record_id"] == "n1"
+    assert fake.calls[1]["run_input"]["page"] == 2
+    assert fake.calls[1]["run_input"]["search_id"] == "sid_abc"
+    assert fake.calls[1]["run_input"]["session_id"] == "sess_xyz"
+
+
+def test_run_paginated_stops_on_target_unique_and_partial_error():
+    run1 = SimpleNamespace(
+        id="run_e1",
+        status="SUCCEEDED",
+        default_dataset_id="ds_e1",
+        default_key_value_store_id="kv_e1",
+        usage_total_usd=Decimal("0.0321"),
+    )
+
+    class ErrorOnSecondCallActor(FakeActorClient):
+        def call(self, **kwargs):
+            idx = len(self._calls)
+            self._calls.append(kwargs)
+            if idx == 0:
+                return run1
+            raise RuntimeError("Trial limit exceeded")
+
+    class PartialErrorApifyClient(FakeApifyClient):
+        def actor(self, actor_id):
+            self.last_actor_id = actor_id
+            return ErrorOnSecondCallActor(self.calls, self._runs_by_call)
+
+    fake = PartialErrorApifyClient(
+        runs_by_call=[run1],
+        datasets={
+            "ds_e1": [
+                {"action": "search", "record_id": "a1", "data": {"id": "a1"}},
+                {"action": "search", "record_id": "a2", "data": {"id": "a2"}},
+            ]
+        },
+        kv_stores={"kv_e1": {"pagination": {}}},
+    )
+
+    client = XhsApifyClient(apify_client=fake)
+    pages = client.run_paginated(
+        "search",
+        {"keyword": "北京胡同"},
+        max_pages=3,
+        stop_on_error=True,
+    )
+    assert len(pages) == 1
+    assert len(pages[0].items) == 2
