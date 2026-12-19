@@ -10,6 +10,12 @@ from typing import Any, Sequence
 
 from .client import MissingTokenError, XhsApifyClient
 from .exporter import SUPPORTED_FORMATS, format_items, infer_format, write_output
+from .workflow import (
+    SEARCH_NOTES_TOOL_SCHEMA,
+    PageProgress,
+    plan_search_workflow,
+    search_notes_workflow,
+)
 from .schema import (
     ACTION_SPECS,
     COMMENTS_SORTS,
@@ -214,6 +220,36 @@ def build_parser() -> argparse.ArgumentParser:
     raw_src.add_argument("--input-json", help='内联 JSON 字符串，例如 \'{"action":"search","keyword":"coffee"}\'')
     raw_src.add_argument("--input-file", type=Path, help="包含 run_input 的 JSON 文件路径")
 
+    # 14. single-keyword search workflow (with total_count cap, dedupe, immediate empty-page stop)
+    p_wf = subparsers.add_parser(
+        "workflow",
+        help="单标签/关键词分页采集工作流（支持 total_count 上限、去重、空页立刻停止与断点续传）",
+    )
+    p_wf.add_argument("tag", help="搜索标签或关键词，例如 北京胡同")
+    p_wf.add_argument("--sort", choices=SEARCH_SORTS, default="最多点赞", help="排序方式（默认 最多点赞）")
+    p_wf.add_argument("--total-count", type=int, default=10000, help="采集去重笔记总数上限（默认 10000）")
+    p_wf.add_argument("--page-size", type=int, default=20, help="每页请求条数 1-100（默认 20）")
+    p_wf.add_argument("--note-type", choices=SEARCH_NOTE_TYPES, default="不限", help="笔记类型过滤（默认 不限）")
+    p_wf.add_argument("--note-range", choices=SEARCH_NOTE_RANGES, default="不限", help="笔记范围过滤")
+    p_wf.add_argument("--note-time", choices=SEARCH_NOTE_TIMES, default="不限", help="发布时间范围过滤")
+    p_wf.add_argument("--max-pages", type=int, default=None, help="可选：硬性最大翻页上限")
+    p_wf.add_argument("--max-budget-usd", type=float, default=None, help="可选：工作流最高预算（USD）")
+    p_wf.add_argument("--checkpoint-dir", type=Path, default=None, help="可选：每页落盘与断点续传目录")
+    p_wf.add_argument("--output-json", type=Path, default=None, help="导出规范化 JSON 文件路径")
+    p_wf.add_argument("--output-csv", type=Path, default=None, help="导出规范化 CSV 文件路径（自动带 UTF-8 BOM）")
+    p_wf.add_argument("--token", default=None, help="Apify API Token（默认读取环境变量或 .env）")
+    p_wf.add_argument("--actor-id", default=DEFAULT_ACTOR_ID, help=f"Apify Actor ID（默认: {DEFAULT_ACTOR_ID}）")
+    p_wf.add_argument("--timeout", type=int, default=None, help="单页超时时间（秒）")
+    p_wf.add_argument("--dry-run", action="store_true", help="仅校验参数并输出分页与预算计划，不发起真实请求")
+    p_wf.add_argument("--mock", action="store_true", help="使用本地模拟数据运行（不消耗额度）")
+    p_wf.add_argument("-q", "--quiet", action="store_true", help="关闭 stderr 进度日志")
+
+    # 15. tool-schema (print OpenAI/MCP-compatible JSON Schema tool definition)
+    subparsers.add_parser(
+        "tool-schema",
+        help="打印可供 Agent / Function Calling 直接使用的 Tool Call JSON Schema",
+    )
+
     return parser
 
 
@@ -264,6 +300,69 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "actions":
         _print_actions_table()
+        return 0
+
+    if args.command == "tool-schema":
+        print(json.dumps(SEARCH_NOTES_TOOL_SCHEMA, ensure_ascii=False, indent=2))
+        return 0
+
+    if args.command == "workflow":
+        try:
+            if args.dry_run:
+                plan = plan_search_workflow(
+                    tag=args.tag,
+                    sort=args.sort,
+                    total_count=args.total_count,
+                    page_size=args.page_size,
+                    note_type=args.note_type,
+                    note_range=args.note_range,
+                    note_time=args.note_time,
+                    max_pages=args.max_pages,
+                    max_budget_usd=args.max_budget_usd,
+                    actor_id=args.actor_id,
+                )
+                print(json.dumps(plan, ensure_ascii=False, indent=2))
+                return 0
+
+            def _log_page(p: PageProgress) -> None:
+                if not args.quiet:
+                    src = "checkpoint" if p.from_checkpoint else "live"
+                    print(
+                        f"[workflow] 第 {p.page} 页 ({src}): 返回 {p.returned_count} 条 | "
+                        f"新增 {p.new_unique_count} 条 | 累计去重 {p.cumulative_unique}/{args.total_count}",
+                        file=sys.stderr,
+                    )
+
+            wf_res = search_notes_workflow(
+                tag=args.tag,
+                sort=args.sort,
+                total_count=args.total_count,
+                page_size=args.page_size,
+                note_type=args.note_type,
+                note_range=args.note_range,
+                note_time=args.note_time,
+                max_pages=args.max_pages,
+                max_budget_usd=args.max_budget_usd,
+                checkpoint_dir=args.checkpoint_dir,
+                output_json=args.output_json,
+                output_csv=args.output_csv,
+                token=args.token,
+                actor_id=args.actor_id,
+                mock=args.mock,
+                timeout_secs=args.timeout,
+                on_page=_log_page,
+            )
+        except ValidationError as exc:
+            print(f"[参数错误] {exc}", file=sys.stderr)
+            return 2
+        except MissingTokenError as exc:
+            print(f"[缺少 Token] {exc}", file=sys.stderr)
+            return 1
+        except Exception as exc:
+            print(f"[运行失败] {exc}", file=sys.stderr)
+            return 1
+
+        print(json.dumps(wf_res.to_summary_dict(), ensure_ascii=False, indent=2))
         return 0
 
     try:

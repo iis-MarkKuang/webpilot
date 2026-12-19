@@ -105,6 +105,57 @@ pages = client.run_paginated("comments", {"note_id": "6750a1b2c3d4e5f600000101"}
 all_comments = [item for page in pages for item in page.items]
 ```
 
+## 单标签分页采集工作流 & Tool Call 封装
+
+针对“单个标签 + 排序方式 + `total_count` 上限 + `page_size` + 无结果立刻返回”的场景，内置了 `workflow` 子命令与标准 Function Calling Tool Schema：
+
+```bash
+# 1. 预估页数与费用上限（不发起真实请求）
+xhs-apify workflow "北京胡同" --sort 最多点赞 --total-count 10000 --page-size 20 --dry-run
+
+# 2. 真实采集（支持断点续传、空页/无新增去重立刻停止、预算护栏、自动导出 JSON + CSV）
+xhs-apify workflow "北京胡同" \
+  --sort 最多点赞 \
+  --total-count 10000 \
+  --page-size 20 \
+  --note-type 普通笔记 \
+  --max-budget-usd 16.5 \
+  --checkpoint-dir outputs/ckpt_hutong \
+  --output-json outputs/hutong.json \
+  --output-csv outputs/hutong.csv
+
+# 3. 导出可供 LLM Agent 直接注册的 Tool Call JSON Schema
+xhs-apify tool-schema
+```
+
+在 Python / Agent 中作为 Tool Call 使用：
+
+```python
+from xhs_apify import SEARCH_NOTES_TOOL_SCHEMA, execute_search_notes_tool
+
+# 注册给 OpenAI / Anthropic / 自定义 Agent 的 tools 列表
+tools = [SEARCH_NOTES_TOOL_SCHEMA]
+
+# 收到模型发来的 tool call arguments 后直接执行
+result = execute_search_notes_tool(
+    {
+        "tag": "北京胡同",
+        "sort": "最多点赞",
+        "total_count": 10000,
+        "page_size": 20,
+        "output_csv": "outputs/hutong.csv",
+    }
+)
+print(result["stop_reason"], result["returned_notes_count"], result["actual_cost_usd"])
+```
+
+早停规则（满足任一条件立刻停止并返回已采集数据）：
+- `empty_page`：任意页返回 0 条结果（例如第 50 页无结果时立刻返回前 49 页数据）
+- `no_new_notes`：连续 1 页新增去重笔记为 0（避免重复页持续扣费）
+- `has_more_false`：接口返回 `has_more=false`
+- `reached_total_count`：去重后已达到 `total_count` 上限
+- `budget_limit_reached`：达到可选的 `max_budget_usd` 费用预算上限
+
 ## 运行测试
 
 ```bash

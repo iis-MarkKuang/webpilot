@@ -10,19 +10,35 @@ from .exporter import (
     write_notes_json,
 )
 from .schema import DEFAULT_ACTOR_ID, ESTIMATED_COST_USD, ValidationError, build_run_input
+from .workflow import (
+    SEARCH_NOTES_TOOL_NAME,
+    SEARCH_NOTES_TOOL_SCHEMA,
+    PageProgress,
+    SearchWorkflowResult,
+    execute_search_notes_tool,
+    plan_search_workflow,
+    search_notes_workflow,
+)
 
 __all__ = [
     "DEFAULT_ACTOR_ID",
     "ESTIMATED_COST_USD",
     "NOTE_CSV_COLUMNS",
+    "SEARCH_NOTES_TOOL_NAME",
+    "SEARCH_NOTES_TOOL_SCHEMA",
     "MissingTokenError",
+    "PageProgress",
     "RunResult",
+    "SearchWorkflowResult",
     "ValidationError",
     "XhsApifyClient",
     "build_run_input",
     "dedupe_and_sort_notes",
+    "execute_search_notes_tool",
     "normalize_search_note",
     "parse_chinese_count",
+    "plan_search_workflow",
+    "search_notes_workflow",
     "write_notes_csv",
     "write_notes_json",
 ]
