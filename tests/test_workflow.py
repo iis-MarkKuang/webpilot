@@ -15,6 +15,7 @@ from xhs_apify.workflow import (
     SEARCH_NOTES_TOOL_NAME,
     SEARCH_NOTES_TOOL_SCHEMA,
     execute_search_notes_tool,
+    expand_keywords_by_heat,
     plan_search_workflow,
     search_notes_workflow,
 )
@@ -350,3 +351,247 @@ def test_workflow_strict_match_and_duplicate_tolerance():
     assert client.requested_pages == [1, 2, 3, 4]
     assert res.stop_reason == "empty_page"
     assert [n["note_id"] for n in res.notes] == ["s3", "s1"]
+
+
+class MultiKeywordScriptedClient(XhsApifyClient):
+    """Test double routing requests by (keyword, page) to verify expansion order and early stop."""
+
+    def __init__(self, pages_by_kw: dict[str, dict[int, list[dict[str, Any]]]]):
+        super().__init__(mock=True)
+        self.mock = False
+        self._pages_by_kw = pages_by_kw
+        self.calls: list[tuple[str, int]] = []
+
+    def run_once(self, action: str, params: dict[str, Any], **kwargs: Any) -> RunResult:
+        kw = str(params["keyword"])
+        page = int(params.get("page", 1))
+        self.calls.append((kw, page))
+        items = self._pages_by_kw.get(kw, {}).get(page, [])
+        charge = 0.0321 if items else 0.0
+        return RunResult(
+            action="search",
+            run_input={"action": "search", **params},
+            items=items,
+            run_id=f"run_{kw}_p{page}",
+            status="SUCCEEDED",
+            pagination={},
+            is_mock=False,
+            estimated_cost_usd=0.0321,
+            actual_charge_usd=charge,
+        )
+
+
+def _rich_note(nid: str, title: str, desc: str, likes: int) -> dict[str, Any]:
+    return {
+        "action": "search",
+        "record_id": nid,
+        "data": {
+            "id": nid,
+            "title": title,
+            "desc": desc,
+            "type": "normal",
+            "liked_count": likes,
+            "collected_count": likes // 5,
+            "comments_count": likes // 10,
+            "user": {"userid": f"u_{nid}", "nickname": f"博主_{nid}"},
+            "images_list": [],
+        },
+    }
+
+
+def test_expand_keywords_by_heat_filters_noise_and_ranks_descending():
+    seed_notes = [
+        {
+            "note_id": "1",
+            "title": "好想念冬天的北京胡同citywalk路线",
+            "liked_count": 20000,
+            "collected_count": 3000,
+            "comment_count": 500,
+            "raw": {
+                "data": {
+                    "title": "好想念冬天的北京胡同citywalk路线",
+                    "desc": "最爱的北京胡同 五道营胡同 #北京胡同citywalk[话题]#",
+                }
+            },
+        },
+        {
+            "note_id": "2",
+            "title": "五道营胡同citywalk路线推荐",
+            "liked_count": 8000,
+            "collected_count": 2000,
+            "comment_count": 200,
+            "raw": {
+                "data": {
+                    "title": "五道营胡同citywalk路线推荐",
+                    "desc": "去五道营胡同拍照 #北京胡同拍照",
+                }
+            },
+        },
+        {
+            "note_id": "3",
+            "title": "北京胡同咖啡探店",
+            "liked_count": 500,
+            "collected_count": 50,
+            "comment_count": 10,
+            "raw": {
+                "data": {
+                    "title": "北京胡同咖啡探店",
+                    "desc": "东四胡同咖啡馆",
+                }
+            },
+        },
+    ]
+
+    cands = expand_keywords_by_heat("北京胡同", seed_notes, max_keywords=10)
+    kws = [c.keyword for c in cands]
+    # No syntactic noise like '天的北京胡同' or '爱的北京胡同'
+    assert "天的北京胡同" not in kws
+    assert "爱的北京胡同" not in kws
+    # High-heat terms rank above lower-heat terms
+    assert kws.index("北京胡同citywalk") < kws.index("北京胡同咖啡")
+    assert "五道营胡同" in kws
+    assert [c.heat_score for c in cands] == sorted((c.heat_score for c in cands), reverse=True)
+
+
+def test_workflow_expand_keywords_heat_order_stops_when_enough_and_records_keyword(tmp_path):
+    client = MultiKeywordScriptedClient(
+        pages_by_kw={
+            "北京胡同": {
+                1: [
+                    _rich_note("m1", "北京胡同citywalk", "北京胡同citywalk 太好逛了", 5000),
+                    _rich_note("m2", "北京胡同咖啡", "北京胡同咖啡探店", 100),
+                ],
+                2: [],
+            },
+            # Higher seed heat (5000 likes) -> MUST be searched BEFORE 北京胡同咖啡 (100 likes)
+            "北京胡同citywalk": {
+                1: [
+                    _rich_note("m1", "北京胡同citywalk", "重复主词笔记", 5000),
+                    _rich_note("e1", "胡同漫步1", "desc", 800),
+                    _rich_note("e2", "胡同漫步2", "desc", 700),
+                ],
+                2: [_rich_note("e3", "胡同漫步3", "desc", 600)],
+            },
+            # Lower seed heat -> should NOT be touched once total_count=4 is reached!
+            "北京胡同咖啡": {
+                1: [_rich_note("k1", "不应触达", "desc", 50)],
+            },
+        }
+    )
+
+    out_csv = tmp_path / "expanded.csv"
+    out_json = tmp_path / "expanded.json"
+    res = search_notes_workflow(
+        tag="北京胡同",
+        sort="最多点赞",
+        total_count=4,
+        page_size=20,
+        expand_keywords=True,
+        max_expanded_keywords=5,
+        output_csv=out_csv,
+        output_json=out_json,
+        client=client,
+    )
+
+    assert res.stop_reason == "reached_total_count"
+    assert res.returned_notes_count == 4
+    # Searched primary -> highest-heat expansion, stopped immediately once 4 unique notes collected
+    assert res.searched_keywords == ["北京胡同", "北京胡同citywalk"]
+    assert ("北京胡同咖啡", 1) not in client.calls
+
+    by_id = {n["note_id"]: n for n in res.notes}
+    assert by_id["m1"]["search_keyword"] == "北京胡同"
+    assert by_id["m1"]["matched_keywords"] == ["北京胡同", "北京胡同citywalk"]
+    assert by_id["e1"]["search_keyword"] == "北京胡同citywalk"
+    assert by_id["e2"]["search_keyword"] == "北京胡同citywalk"
+
+    # CSV must contain search_keyword column with exact searched terms
+    with out_csv.open("r", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+        assert "search_keyword" in (rows[0].keys())
+        csv_by_id = {r["note_id"]: r["search_keyword"] for r in rows}
+        assert csv_by_id["m1"] == "北京胡同"
+        assert csv_by_id["e1"] == "北京胡同citywalk"
+
+    saved_json = json.loads(out_json.read_text(encoding="utf-8"))
+    assert saved_json["metadata"]["expand_keywords"] is True
+    assert saved_json["metadata"]["searched_keywords"] == ["北京胡同", "北京胡同citywalk"]
+
+
+def test_workflow_expansion_heat_probe_reranks_by_live_page1_heat():
+    client = MultiKeywordScriptedClient(
+        pages_by_kw={
+            "北京胡同": {
+                1: [_rich_note("p1", "主词笔记", "北京胡同", 500)],
+                2: [],
+            },
+            # Custom candidate A has higher initial order, but LOWER live Page 1 heat (10 likes)
+            "弱扩展词A": {
+                1: [_rich_note("a1", "弱A1", "desc", 10)],
+                2: [_rich_note("a2", "弱A2", "desc", 5)],
+            },
+            # Custom candidate B has LOWER initial order, but MUCH HIGHER live Page 1 heat (9000 likes)
+            "热扩展词B": {
+                1: [_rich_note("b1", "热B1", "desc", 9000)],
+                2: [_rich_note("b2", "热B2", "desc", 8000)],
+            },
+        }
+    )
+
+    res = search_notes_workflow(
+        tag="北京胡同",
+        sort="最多点赞",
+        total_count=4,
+        page_size=20,
+        expand_keywords=True,
+        max_expanded_keywords=2,
+        expansion_heat_probe=True,
+        extra_keywords=["弱扩展词A", "热扩展词B"],
+        client=client,
+    )
+
+    assert res.stop_reason == "reached_total_count"
+    assert res.returned_notes_count == 4
+    # After probing Page 1 of both A and B (3 notes total), B has higher live heat -> deep-pages B Page 2 FIRST and stops!
+    assert client.calls == [
+        ("北京胡同", 1),
+        ("北京胡同", 2),
+        ("弱扩展词A", 1),
+        ("热扩展词B", 1),
+        ("热扩展词B", 2),
+    ]
+    assert ("弱扩展词A", 2) not in client.calls
+    assert {n["note_id"] for n in res.notes} == {"p1", "a1", "b1", "b2"}
+
+
+def test_cli_workflow_expand_keywords_mock(tmp_path, capsys):
+    out_csv = tmp_path / "exp_mock.csv"
+    rc = main(
+        [
+            "workflow",
+            "北京胡同",
+            "--sort",
+            "最新",
+            "--total-count",
+            "15",
+            "--page-size",
+            "20",
+            "--expand-keywords",
+            "--max-expanded-keywords",
+            "3",
+            "--mock",
+            "--output-csv",
+            str(out_csv),
+            "-q",
+        ]
+    )
+    assert rc == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["expand_keywords"] is True
+    assert len(summary["searched_keywords"]) >= 2
+    assert summary["returned_notes_count"] == 15
+    assert summary["stop_reason"] == "reached_total_count"
+    with out_csv.open("r", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+        assert len(rows) == 15
+        assert all(r["search_keyword"] for r in rows)

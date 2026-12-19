@@ -113,13 +113,15 @@ all_comments = [item for page in pages for item in page.items]
 # 1. 预估页数与费用上限（不发起真实请求）
 xhs-apify workflow "北京胡同" --sort 最多点赞 --total-count 10000 --page-size 20 --dry-run
 
-# 2. 真实采集（支持断点续传、空页/无新增去重立刻停止、预算护栏、自动导出 JSON + CSV）
+# 2. 真实采集（支持关键词自动扩展开关 + 热度从高到低排序 + 凑够即停 + 断点续传 + 自动输出 JSON/CSV，结果必含 search_keyword）
 xhs-apify workflow "北京胡同" \
-  --sort 最多点赞 \
-  --total-count 10000 \
+  --sort 最新 \
+  --total-count 1000 \
   --page-size 20 \
   --note-type 普通笔记 \
-  --max-budget-usd 16.5 \
+  --expand-keywords \
+  --max-expanded-keywords 10 \
+  --max-budget-usd 5.0 \
   --checkpoint-dir outputs/ckpt_hutong \
   --output-json outputs/hutong.json \
   --output-csv outputs/hutong.csv

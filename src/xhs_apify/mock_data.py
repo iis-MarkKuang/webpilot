@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from typing import Any
 
 
@@ -10,15 +11,16 @@ def generate_mock_result(run_input: dict[str, Any]) -> tuple[list[dict[str, Any]
     action = run_input.get("action", "search")
 
     if action == "search":
-        keyword = run_input.get("keyword", "coffee")
+        keyword = str(run_input.get("keyword", "coffee"))
+        kw_hex = hashlib.sha1(keyword.encode("utf-8")).hexdigest()[:4]
         page = int(run_input.get("page", 1))
         page_size = min(int(run_input.get("page_size", 20)), 3)
         items = [
             {
                 "action": "search",
-                "record_id": f"6750a1b2c3d4e5f60000{page:02d}{idx:02d}",
+                "record_id": f"6750a1b2c3d4e5f6{kw_hex}{page:02d}{idx:02d}",
                 "data": {
-                    "id": f"6750a1b2c3d4e5f60000{page:02d}{idx:02d}",
+                    "id": f"6750a1b2c3d4e5f6{kw_hex}{page:02d}{idx:02d}",
                     "title": f"[Mock P{page}] {keyword} 探店测评 #{idx}",
                     "type": "normal" if idx % 2 else "video",
                     "user": {
@@ -30,7 +32,7 @@ def generate_mock_result(run_input: dict[str, Any]) -> tuple[list[dict[str, Any]
                         "collected_count": str(45 * page + idx * 12),
                         "comment_count": str(18 * page + idx * 5),
                     },
-                    "note_url": f"https://www.xiaohongshu.com/explore/6750a1b2c3d4e5f60000{page:02d}{idx:02d}",
+                    "note_url": f"https://www.xiaohongshu.com/explore/6750a1b2c3d4e5f6{kw_hex}{page:02d}{idx:02d}",
                 },
             }
             for idx in range(1, page_size + 1)

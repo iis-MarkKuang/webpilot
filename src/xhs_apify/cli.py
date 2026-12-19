@@ -232,18 +232,47 @@ def build_parser() -> argparse.ArgumentParser:
     p_wf.add_argument("--note-type", choices=SEARCH_NOTE_TYPES, default="不限", help="笔记类型过滤（默认 不限）")
     p_wf.add_argument("--note-range", choices=SEARCH_NOTE_RANGES, default="不限", help="笔记范围过滤")
     p_wf.add_argument("--note-time", choices=SEARCH_NOTE_TIMES, default="不限", help="发布时间范围过滤")
-    p_wf.add_argument("--max-pages", type=int, default=None, help="可选：硬性最大翻页上限")
+    p_wf.add_argument("--max-pages", type=int, default=None, help="可选：本次工作流总计硬性最大翻页上限")
     p_wf.add_argument("--max-budget-usd", type=float, default=None, help="可选：工作流最高预算（USD）")
+    p_wf.add_argument(
+        "--expand-keywords",
+        action="store_true",
+        help="开启关键词自动扩展开关：主词未凑够 total-count 时自动扩展词并按热度从高到低依次搜索直至凑够",
+    )
+    p_wf.add_argument(
+        "--max-expanded-keywords",
+        type=int,
+        default=10,
+        help="开启 --expand-keywords 时最多尝试的扩展词数量（默认 10）",
+    )
+    p_wf.add_argument(
+        "--max-pages-per-keyword",
+        type=int,
+        default=None,
+        help="开启 --expand-keywords 时每个词最多翻页数（默认 25）",
+    )
+    p_wf.add_argument(
+        "--heat-probe",
+        action="store_true",
+        help="开启 --expand-keywords 时先抓各候选扩展词第 1 页测真实热度并保留数据，再按真实热度从高到低深翻",
+    )
+    p_wf.add_argument(
+        "--extra-keyword",
+        action="append",
+        dest="extra_keywords",
+        default=[],
+        help="可选：手动追加的扩展关键词（可重复传入多个）",
+    )
     p_wf.add_argument(
         "--max-duplicate-pages",
         type=int,
         default=1,
-        help="连续多少页无新增去重笔记时立刻停止（默认 1）",
+        help="单关键词连续多少页无新增去重笔记时立刻停止（默认 1）",
     )
     p_wf.add_argument(
         "--strict-match",
         action="store_true",
-        help="仅保留标题或正文严格包含完整 tag 字符串的笔记（默认保留小红书原生语义/近义词召回）",
+        help="仅保留标题或正文严格包含当前搜索词的笔记（默认保留小红书原生语义/近义词召回）",
     )
     p_wf.add_argument("--checkpoint-dir", type=Path, default=None, help="可选：每页落盘与断点续传目录")
     p_wf.add_argument("--output-json", type=Path, default=None, help="导出规范化 JSON 文件路径")
@@ -331,6 +360,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                     max_pages=args.max_pages,
                     max_budget_usd=args.max_budget_usd,
                     max_consecutive_duplicate_pages=args.max_duplicate_pages,
+                    expand_keywords=args.expand_keywords,
+                    max_expanded_keywords=args.max_expanded_keywords,
+                    max_pages_per_keyword=args.max_pages_per_keyword,
+                    expansion_heat_probe=args.heat_probe,
+                    extra_keywords=args.extra_keywords,
                     actor_id=args.actor_id,
                 )
                 print(json.dumps(plan, ensure_ascii=False, indent=2))
@@ -339,8 +373,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             def _log_page(p: PageProgress) -> None:
                 if not args.quiet:
                     src = "checkpoint" if p.from_checkpoint else "live"
+                    kw_label = f"[{p.keyword}] " if p.keyword else ""
                     print(
-                        f"[workflow] 第 {p.page} 页 ({src}): 返回 {p.returned_count} 条 | "
+                        f"[workflow] {kw_label}第 {p.page} 页 ({src}): 返回 {p.returned_count} 条 | "
                         f"新增 {p.new_unique_count} 条 | 累计去重 {p.cumulative_unique}/{args.total_count}",
                         file=sys.stderr,
                     )
@@ -357,6 +392,11 @@ def main(argv: Sequence[str] | None = None) -> int:
                 max_budget_usd=args.max_budget_usd,
                 max_consecutive_duplicate_pages=args.max_duplicate_pages,
                 strict_match=args.strict_match,
+                expand_keywords=args.expand_keywords,
+                max_expanded_keywords=args.max_expanded_keywords,
+                max_pages_per_keyword=args.max_pages_per_keyword,
+                expansion_heat_probe=args.heat_probe,
+                extra_keywords=args.extra_keywords,
                 checkpoint_dir=args.checkpoint_dir,
                 output_json=args.output_json,
                 output_csv=args.output_csv,

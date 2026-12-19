@@ -14,6 +14,7 @@ SUPPORTED_FORMATS = ("summary", "json", "jsonl", "csv")
 
 NOTE_CSV_COLUMNS = (
     "rank",
+    "search_keyword",
     "note_id",
     "title",
     "author_nickname",
@@ -101,6 +102,7 @@ def normalize_search_note(
     item: dict[str, Any],
     *,
     include_raw: bool = False,
+    search_keyword: str | None = None,
 ) -> dict[str, Any]:
     """Normalize a live EveryInfra Xiaohongshu search item into a flat structured record."""
     data = item.get("data") if isinstance(item.get("data"), dict) else item
@@ -142,7 +144,14 @@ def normalize_search_note(
     if not note_url and note_id:
         note_url = f"https://www.xiaohongshu.com/explore/{note_id}"
 
+    resolved_keyword = (
+        search_keyword.strip()
+        if isinstance(search_keyword, str) and search_keyword.strip()
+        else str(item.get("search_keyword") or merged.get("search_keyword") or "").strip()
+    )
+
     record: dict[str, Any] = {
+        "search_keyword": resolved_keyword,
         "note_id": note_id,
         "title": title,
         "author_nickname": author_nickname,

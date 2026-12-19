@@ -13,9 +13,11 @@ from .schema import DEFAULT_ACTOR_ID, ESTIMATED_COST_USD, ValidationError, build
 from .workflow import (
     SEARCH_NOTES_TOOL_NAME,
     SEARCH_NOTES_TOOL_SCHEMA,
+    ExpandedKeyword,
     PageProgress,
     SearchWorkflowResult,
     execute_search_notes_tool,
+    expand_keywords_by_heat,
     plan_search_workflow,
     search_notes_workflow,
 )
@@ -26,6 +28,7 @@ __all__ = [
     "NOTE_CSV_COLUMNS",
     "SEARCH_NOTES_TOOL_NAME",
     "SEARCH_NOTES_TOOL_SCHEMA",
+    "ExpandedKeyword",
     "MissingTokenError",
     "PageProgress",
     "RunResult",
@@ -35,6 +38,7 @@ __all__ = [
     "build_run_input",
     "dedupe_and_sort_notes",
     "execute_search_notes_tool",
+    "expand_keywords_by_heat",
     "normalize_search_note",
     "parse_chinese_count",
     "plan_search_workflow",
