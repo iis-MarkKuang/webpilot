@@ -32,6 +32,10 @@ NOTE_CSV_COLUMNS = (
 )
 
 _COUNT_RE = re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*([亿万千wWkK])?")
+_HEX_24_RE = re.compile(r"^[0-9a-fA-F]{24}$")
+# EveryInfra's secondary upstream source maps canonical 24-hex note IDs
+# (`...00000000...`) to secondary IDs (`...00000002...`) via a fixed XOR mask.
+_SECONDARY_SOURCE_XOR_MASK = 0x00000000000000020000853A
 _UNIT_MULTIPLIERS = {
     "亿": 100_000_000,
     "万": 10_000,
@@ -122,6 +126,21 @@ def _extract_image_urls(data: dict[str, Any]) -> list[str]:
                 urls.append(url)
 
     if not urls:
+        existing_urls = data.get("image_urls")
+        if isinstance(existing_urls, str) and existing_urls.strip():
+            for part in existing_urls.split("|"):
+                cleaned = part.strip()
+                if cleaned and cleaned not in seen:
+                    seen.add(cleaned)
+                    urls.append(cleaned)
+        elif isinstance(existing_urls, list):
+            for part in existing_urls:
+                cleaned = str(part).strip()
+                if cleaned and cleaned not in seen:
+                    seen.add(cleaned)
+                    urls.append(cleaned)
+
+    if not urls:
         cover_url = _extract_cover_url(data)
         if cover_url:
             urls.append(cover_url)
@@ -209,28 +228,82 @@ def normalize_search_note(
     return record
 
 
+def is_secondary_source_note_id(note_id: str) -> bool:
+    """Return True if a 24-hex note_id carries EveryInfra's secondary-source segment."""
+    cleaned = note_id.strip().lower()
+    return bool(_HEX_24_RE.match(cleaned)) and cleaned[8:16] == "00000002"
+
+
+def canonicalize_note_id(note_id: str) -> str:
+    """Map secondary-source (`00000002`) note IDs to their canonical `00000000` dedupe key."""
+    cleaned = note_id.strip()
+    if is_secondary_source_note_id(cleaned):
+        return f"{int(cleaned, 16) ^ _SECONDARY_SOURCE_XOR_MASK:024x}"
+    return cleaned
+
+
+def _prefer_note(candidate: dict[str, Any], existing: dict[str, Any]) -> bool:
+    """Choose primary-source note IDs over secondary-source ones, then higher engagement."""
+    cand_primary = not is_secondary_source_note_id(str(candidate.get("note_id") or ""))
+    exist_primary = not is_secondary_source_note_id(str(existing.get("note_id") or ""))
+    if cand_primary != exist_primary:
+        return cand_primary
+    cand_score = (
+        int(candidate.get("liked_count", 0)),
+        int(candidate.get("collected_count", 0)),
+        int(candidate.get("comment_count", 0)),
+        int(candidate.get("image_count", 0)),
+    )
+    exist_score = (
+        int(existing.get("liked_count", 0)),
+        int(existing.get("collected_count", 0)),
+        int(existing.get("comment_count", 0)),
+        int(existing.get("image_count", 0)),
+    )
+    return cand_score > exist_score
+
+
 def dedupe_and_sort_notes(
     items: list[dict[str, Any]],
     *,
     limit: int | None = None,
     include_raw: bool = False,
+    dedupe_multisource: bool = True,
+    dedupe_same_author_content: bool = False,
 ) -> list[dict[str, Any]]:
-    """Deduplicate notes by note_id, sort descending by likes, trim to limit, and assign rank."""
+    """Deduplicate notes by (canonical) note_id and optionally by same-author identical text."""
     by_id: dict[str, dict[str, Any]] = {}
     for item in items:
         norm = normalize_search_note(item, include_raw=include_raw)
         nid = norm["note_id"]
         if not nid:
             continue
-        existing = by_id.get(nid)
-        if existing is None or norm["liked_count"] > existing["liked_count"]:
-            by_id[nid] = norm
+        key = canonicalize_note_id(nid) if dedupe_multisource else nid
+        existing = by_id.get(key)
+        if existing is None or _prefer_note(norm, existing):
+            by_id[key] = norm
 
     sorted_notes = sorted(
         by_id.values(),
         key=lambda n: (n["liked_count"], n["collected_count"], n["comment_count"]),
         reverse=True,
     )
+
+    if dedupe_same_author_content:
+        seen_content: set[tuple[str, str, str]] = set()
+        filtered: list[dict[str, Any]] = []
+        for note in sorted_notes:
+            author_id = str(note.get("author_id") or "").strip()
+            title_norm = str(note.get("title") or "").strip()
+            desc_norm = str(note.get("desc") or "").strip()
+            if author_id and (title_norm or desc_norm):
+                content_key = (author_id, title_norm, desc_norm)
+                if content_key in seen_content:
+                    continue
+                seen_content.add(content_key)
+            filtered.append(note)
+        sorted_notes = filtered
+
     if limit is not None:
         sorted_notes = sorted_notes[:limit]
 

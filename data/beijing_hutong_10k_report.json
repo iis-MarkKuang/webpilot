@@ -12,8 +12,8 @@
   "total_live_pages_charged": 542,
   "total_ckpt_pages_reused": 15,
   "total_raw_records": 11113,
-  "total_unique_notes_collected": 7110,
-  "saved_csv_rows": 7110,
+  "total_unique_notes_collected": 7019,
+  "saved_csv_rows": 7019,
   "estimated_run_cost_usd": 17.3982,
   "account_monthly_usage_usd_after_run": 18.1903,
   "output_csv": "data/beijing_hutong_10k.csv",
@@ -22,6 +22,7 @@
     "search_keyword",
     "note_id",
     "title",
+    "desc",
     "author_nickname",
     "author_id",
     "liked_count_raw",
@@ -30,7 +31,9 @@
     "comment_count",
     "note_type",
     "note_url",
-    "cover_url"
+    "cover_url",
+    "image_count",
+    "image_urls"
   ],
   "likes_max": 82416,
   "likes_min": 0,
@@ -38,15 +41,15 @@
   "notes_by_search_keyword": [
     {
       "keyword": "北京胡同",
-      "unique_notes": 493
+      "unique_notes": 480
     },
     {
       "keyword": "北京胡同美食",
-      "unique_notes": 430
+      "unique_notes": 427
     },
     {
       "keyword": "北京胡同四合院",
-      "unique_notes": 368
+      "unique_notes": 364
     },
     {
       "keyword": "五道营胡同",
@@ -70,11 +73,11 @@
     },
     {
       "keyword": "辛寺胡同",
-      "unique_notes": 248
+      "unique_notes": 240
     },
     {
       "keyword": "北京胡同攻略",
-      "unique_notes": 237
+      "unique_notes": 231
     },
     {
       "keyword": "东四胡同",
@@ -93,36 +96,36 @@
       "unique_notes": 221
     },
     {
-      "keyword": "北京胡同推荐",
-      "unique_notes": 194
-    },
-    {
       "keyword": "史家胡同",
       "unique_notes": 192
     },
     {
+      "keyword": "北京胡同推荐",
+      "unique_notes": 187
+    },
+    {
       "keyword": "砖塔胡同",
-      "unique_notes": 191
+      "unique_notes": 186
     },
     {
       "keyword": "北京胡同咖啡",
-      "unique_notes": 171
+      "unique_notes": 167
     },
     {
       "keyword": "北京胡同路线",
       "unique_notes": 160
     },
     {
-      "keyword": "老北京胡同",
-      "unique_notes": 154
-    },
-    {
       "keyword": "什刹海胡同",
-      "unique_notes": 154
+      "unique_notes": 148
     },
     {
       "keyword": "在胡同里遇见北京的秋天",
       "unique_notes": 140
+    },
+    {
+      "keyword": "老北京胡同",
+      "unique_notes": 138
     },
     {
       "keyword": "北京胡同冬天",
@@ -138,23 +141,23 @@
     },
     {
       "keyword": "南锣鼓巷",
-      "unique_notes": 117
+      "unique_notes": 116
     },
     {
       "keyword": "青云胡同",
-      "unique_notes": 114
+      "unique_notes": 112
     },
     {
       "keyword": "杨梅竹斜街",
       "unique_notes": 108
     },
     {
-      "keyword": "国子监胡同",
-      "unique_notes": 104
-    },
-    {
       "keyword": "帽儿胡同",
       "unique_notes": 102
+    },
+    {
+      "keyword": "国子监胡同",
+      "unique_notes": 99
     },
     {
       "keyword": "黑芝麻胡同",
@@ -162,7 +165,7 @@
     },
     {
       "keyword": "北京胡同漫步",
-      "unique_notes": 81
+      "unique_notes": 78
     },
     {
       "keyword": "北京胡同小众",
@@ -178,11 +181,11 @@
     },
     {
       "keyword": "北锣鼓巷",
-      "unique_notes": 50
+      "unique_notes": 48
     },
     {
       "keyword": "但胡同",
-      "unique_notes": 49
+      "unique_notes": 43
     },
     {
       "keyword": "北京胡同穿搭",
@@ -1408,5 +1411,12 @@
       "error": null,
       "estimated_cost_usd": 0.2247
     }
-  ]
+  ],
+  "dedupe_cleanup": {
+    "rows_before_cleanup": 7110,
+    "removed_multisource_xor_duplicates": 83,
+    "removed_same_author_exact_reposts": 8,
+    "rows_after_cleanup": 7019,
+    "remaining_secondary_source_ids_without_primary_counterpart": 53
+  }
 }

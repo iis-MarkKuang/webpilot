@@ -7,6 +7,7 @@ from pathlib import Path
 
 from xhs_apify.exporter import (
     NOTE_CSV_COLUMNS,
+    canonicalize_note_id,
     dedupe_and_sort_notes,
     flatten_dict,
     format_items,
@@ -171,3 +172,68 @@ def test_normalize_dedupe_sort_and_export_live_shape(tmp_path):
     saved_json = json.loads(json_path.read_text(encoding="utf-8"))
     assert saved_json["metadata"]["keyword"] == "北京胡同"
     assert len(saved_json["notes"]) == 2
+
+
+def test_canonicalize_and_dedupe_multisource_and_same_author_reposts():
+    primary_id = "6aef05b30000000019003abe"
+    secondary_id = "6aef05b3000000021900bf84"
+    assert canonicalize_note_id(secondary_id) == primary_id
+    assert canonicalize_note_id(primary_id) == primary_id
+
+    items = [
+        # Secondary-source copy appears first with slightly higher count, primary must win
+        {
+            "search_keyword": "北京胡同",
+            "note_id": secondary_id,
+            "title": "城南旧事🍁",
+            "desc": "同一篇帖子",
+            "author_id": "author_a",
+            "liked_count": 2089,
+            "collected_count": 581,
+            "comment_count": 50,
+            "cover_url": "http://sns-na-i1.xhscdn.com/notes_pre_post/abc",
+        },
+        {
+            "search_keyword": "北京胡同打卡",
+            "note_id": primary_id,
+            "title": "城南旧事🍁",
+            "desc": "同一篇帖子",
+            "author_id": "author_a",
+            "liked_count": 2088,
+            "collected_count": 581,
+            "comment_count": 50,
+            "cover_url": "https://sns-note-i2.xhscdn.com/notes_pre_post/abc",
+        },
+        # Same-author exact repost (different timestamps/IDs, lower likes)
+        {
+            "search_keyword": "北京胡同",
+            "note_id": "6873754100000000230075b5",
+            "title": "重发标题",
+            "desc": "完全一样的文案",
+            "author_id": "author_b",
+            "liked_count": 486,
+        },
+        {
+            "search_keyword": "北京胡同",
+            "note_id": "6a32c228000000002102388a",
+            "title": "重发标题",
+            "desc": "完全一样的文案",
+            "author_id": "author_b",
+            "liked_count": 287,
+        },
+    ]
+
+    multisource_only = dedupe_and_sort_notes(items, dedupe_multisource=True, dedupe_same_author_content=False)
+    assert [n["note_id"] for n in multisource_only] == [
+        primary_id,
+        "6873754100000000230075b5",
+        "6a32c228000000002102388a",
+    ]
+
+    strict_clean = dedupe_and_sort_notes(items, dedupe_multisource=True, dedupe_same_author_content=True)
+    assert [n["note_id"] for n in strict_clean] == [
+        primary_id,
+        "6873754100000000230075b5",
+    ]
+    assert [n["rank"] for n in strict_clean] == [1, 2]
+

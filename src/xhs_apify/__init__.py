@@ -3,6 +3,7 @@
 from .client import MissingTokenError, RunResult, XhsApifyClient
 from .exporter import (
     NOTE_CSV_COLUMNS,
+    canonicalize_note_id,
     dedupe_and_sort_notes,
     normalize_search_note,
     parse_chinese_count,
@@ -36,6 +37,7 @@ __all__ = [
     "ValidationError",
     "XhsApifyClient",
     "build_run_input",
+    "canonicalize_note_id",
     "dedupe_and_sort_notes",
     "execute_search_notes_tool",
     "expand_keywords_by_heat",

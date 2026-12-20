@@ -14,6 +14,8 @@ from typing import Any, Callable
 
 from .client import RunResult, XhsApifyClient
 from .exporter import (
+    _prefer_note,
+    canonicalize_note_id,
     normalize_search_note,
     write_notes_csv,
     write_notes_json,
@@ -844,30 +846,31 @@ def search_notes_workflow(
                 nid = norm["note_id"]
                 if not nid:
                     continue
+                canon_id = canonicalize_note_id(nid)
                 page_eng_sum += norm["liked_count"] + norm["collected_count"] + norm["comment_count"]
-                if nid not in seen_raw_ids:
-                    seen_raw_ids.add(nid)
+                if canon_id not in seen_raw_ids:
+                    seen_raw_ids.add(canon_id)
                     new_raw_unique += 1
-                kw_seen_raw.add(nid)
+                kw_seen_raw.add(canon_id)
 
                 if strict_match and not _matches_tag_strictly(raw_item, norm, keyword):
                     continue
 
-                existing = notes_by_id.get(nid)
+                existing = notes_by_id.get(canon_id)
                 if existing is None:
                     norm["matched_keywords"] = [keyword]
-                    notes_by_id[nid] = norm
-                    ordered_ids.append(nid)
+                    notes_by_id[canon_id] = norm
+                    ordered_ids.append(canon_id)
                     new_unique += 1
                     kw_new_unique += 1
                 else:
                     matched = existing.setdefault("matched_keywords", [existing.get("search_keyword") or keyword])
                     if keyword not in matched:
                         matched.append(keyword)
-                    if norm["liked_count"] > existing["liked_count"]:
+                    if _prefer_note(norm, existing):
                         norm["search_keyword"] = existing.get("search_keyword") or keyword
                         norm["matched_keywords"] = matched
-                        notes_by_id[nid] = norm
+                        notes_by_id[canon_id] = norm
 
             if page == 1:
                 page1_live_heat = page_eng_sum
