@@ -4,18 +4,17 @@
 
 ## 1. 拉取代码
 
-本机需要已安装 Git，并且 GitHub 账号 `iis-MarkKuang` 能使用密钥 `~/.ssh/iis-MarkKuang`。
+本机需要已安装 Git。直接使用 HTTPS 地址克隆，不需要配置 SSH 密钥：
 
 ```bash
-GIT_SSH_COMMAND='ssh -i ~/.ssh/iis-MarkKuang -o IdentitiesOnly=yes' \
-  git clone git@github.com:iis-MarkKuang/webpilot.git
+git clone https://github.com/iis-MarkKuang/webpilot.git
 cd webpilot
 ```
 
 以后更新代码：
 
 ```bash
-GIT_SSH_COMMAND='ssh -i ~/.ssh/iis-MarkKuang -o IdentitiesOnly=yes' git pull
+git pull
 ```
 
 ## 2. 配置 Python 环境
@@ -130,8 +129,14 @@ CSV 可用 Excel 打开。里面有标题、正文、作者、点赞、笔记链
 **`Monthly usage hard limit exceeded`**  
 Apify 账号本月用量到上限了。到 Apify 控制台提高上限，或等下个计费周期后再跑。
 
-**`Permission denied (publickey)`**  
-GitHub 还没接受 `~/.ssh/iis-MarkKuang` 这把密钥。把 `~/.ssh/iis-MarkKuang.pub` 加到 GitHub 的 SSH keys 后再克隆。
+**克隆时报 `Authentication failed`**  
+通常是本机凭据管理器 / 钥匙串里缓存了过期的 GitHub 密码或 Token。可以先跳过本地缓存凭证拉取：
+
+```bash
+git -c credential.helper= clone https://github.com/iis-MarkKuang/webpilot.git
+```
+
+如果仍不行，再清理系统凭据管理器 / 钥匙串中旧的 `github.com` 条目。
 
 **扩词没有执行**  
 主词已经凑够 `--count` 时，不会继续搜扩展词。这是为了避免多余扣费。
