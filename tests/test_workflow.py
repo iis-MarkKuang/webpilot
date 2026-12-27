@@ -9,6 +9,55 @@ from typing import Any
 import pytest
 
 from xhs_apify.cli import main
+
+
+def test_cli_skill_mock_writes_ten_notes(tmp_path, capsys):
+    rc = main(
+        [
+            "skill",
+            "北京胡同",
+            "--count",
+            "10",
+            "--mock",
+            "--output-dir",
+            str(tmp_path),
+            "-q",
+        ]
+    )
+    assert rc == 0
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["skill"] == "xhs-search"
+    assert summary["tag"] == "北京胡同"
+    # Mock search yields 3 notes/page and stops after page 3, so the cap of 10 is not filled.
+    assert summary["returned_notes_count"] == 9
+    assert summary["expand_keywords"] is False
+    csv_path = tmp_path / "北京胡同_10.csv"
+    assert csv_path.exists()
+    with csv_path.open("r", encoding="utf-8-sig", newline="") as f:
+        rows = list(csv.DictReader(f))
+    assert len(rows) == 9
+    assert rows[0]["search_keyword"] == "北京胡同"
+
+
+def test_cli_skill_extra_keyword_enables_expansion_plan(capsys):
+    rc = main(
+        [
+            "skill",
+            "北京胡同",
+            "--count",
+            "10",
+            "--extra-keyword",
+            "猫耳胡同",
+            "--extra-keyword",
+            "胡同美食",
+            "--dry-run",
+        ]
+    )
+    assert rc == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan["expand_keywords"] is True
+    assert plan["extra_keywords"] == ["猫耳胡同", "胡同美食"]
+    assert plan["total_count"] == 10
 from xhs_apify.client import RunResult, XhsApifyClient
 from xhs_apify.schema import ValidationError
 from xhs_apify.workflow import (

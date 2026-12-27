@@ -290,6 +290,34 @@ def build_parser() -> argparse.ArgumentParser:
         help="打印可供 Agent / Function Calling 直接使用的 Tool Call JSON Schema",
     )
 
+    # 16. skill entrypoint: one keyword in, optional expansion, capped note pull
+    p_skill = subparsers.add_parser(
+        "skill",
+        help="Skill 入口：给一个关键词，可选扩词，按上限采集并导出 CSV/JSON",
+    )
+    p_skill.add_argument("keyword", help="主搜索词，例如 北京胡同")
+    p_skill.add_argument("--count", type=int, default=10, help="去重笔记上限（默认 10）")
+    p_skill.add_argument("--sort", choices=SEARCH_SORTS, default="最多点赞", help="排序方式（默认 最多点赞）")
+    p_skill.add_argument("--note-type", choices=SEARCH_NOTE_TYPES, default="不限", help="笔记类型（默认 不限）")
+    p_skill.add_argument(
+        "--expand",
+        action="store_true",
+        help="主词不够 --count 时，按热度扩展相关词继续挖",
+    )
+    p_skill.add_argument(
+        "--extra-keyword",
+        action="append",
+        dest="extra_keywords",
+        default=[],
+        help="手动指定扩展词，可重复，例如 --extra-keyword 猫耳胡同 --extra-keyword 胡同美食",
+    )
+    p_skill.add_argument("--max-budget-usd", type=float, default=0.20, help="本次最高预算（默认 0.20 USD）")
+    p_skill.add_argument("--output-dir", type=Path, default=Path("outputs"), help="导出目录（默认 outputs/）")
+    p_skill.add_argument("--token", default=None, help="Apify API Token（默认读取环境变量或 .env）")
+    p_skill.add_argument("--dry-run", action="store_true", help="只打印计划，不发起真实请求")
+    p_skill.add_argument("--mock", action="store_true", help="使用本地模拟数据，不消耗额度")
+    p_skill.add_argument("-q", "--quiet", action="store_true", help="关闭进度日志")
+
     return parser
 
 
@@ -334,6 +362,79 @@ def _print_actions_table() -> None:
     print("\n提示: 每个 Apify 账号在 EveryInfra 系列 Actor 合计前 3 次请求免费，之后按次计费。")
 
 
+def _skill_slug(keyword: str) -> str:
+    cleaned = "".join(ch if ch.isalnum() else "_" for ch in keyword.strip())
+    return cleaned.strip("_") or "keyword"
+
+
+def _run_skill(args: argparse.Namespace) -> int:
+    if args.count < 1:
+        print("[参数错误] --count 必须 >= 1", file=sys.stderr)
+        return 2
+
+    extra_keywords = [kw.strip() for kw in (args.extra_keywords or []) if str(kw).strip()]
+    expand = bool(args.expand or extra_keywords)
+    slug = _skill_slug(args.keyword)
+    output_csv = args.output_dir / f"{slug}_{args.count}.csv"
+    output_json = args.output_dir / f"{slug}_{args.count}.json"
+
+    try:
+        if args.dry_run:
+            plan = plan_search_workflow(
+                tag=args.keyword,
+                sort=args.sort,
+                total_count=args.count,
+                page_size=20,
+                note_type=args.note_type,
+                max_budget_usd=args.max_budget_usd,
+                expand_keywords=expand,
+                extra_keywords=extra_keywords,
+            )
+            plan["output_csv"] = str(output_csv)
+            plan["output_json"] = str(output_json)
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+            return 0
+
+        def _log_page(p: PageProgress) -> None:
+            if not args.quiet:
+                kw_label = f"[{p.keyword}] " if p.keyword else ""
+                print(
+                    f"[skill] {kw_label}第 {p.page} 页: 返回 {p.returned_count} 条 | "
+                    f"新增 {p.new_unique_count} 条 | 累计 {p.cumulative_unique}/{args.count}",
+                    file=sys.stderr,
+                )
+
+        result = search_notes_workflow(
+            tag=args.keyword,
+            sort=args.sort,
+            total_count=args.count,
+            page_size=20,
+            note_type=args.note_type,
+            max_budget_usd=args.max_budget_usd,
+            expand_keywords=expand,
+            extra_keywords=extra_keywords,
+            output_json=output_json,
+            output_csv=output_csv,
+            token=args.token,
+            mock=args.mock,
+            on_page=_log_page,
+        )
+    except ValidationError as exc:
+        print(f"[参数错误] {exc}", file=sys.stderr)
+        return 2
+    except MissingTokenError as exc:
+        print(f"[缺少 Token] {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(f"[运行失败] {exc}", file=sys.stderr)
+        return 1
+
+    summary = result.to_summary_dict()
+    summary["skill"] = "xhs-search"
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0 if not result.error else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -345,6 +446,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "tool-schema":
         print(json.dumps(SEARCH_NOTES_TOOL_SCHEMA, ensure_ascii=False, indent=2))
         return 0
+
+    if args.command == "skill":
+        return _run_skill(args)
 
     if args.command == "workflow":
         try:

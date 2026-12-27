@@ -158,6 +158,22 @@ print(result["stop_reason"], result["returned_notes_count"], result["actual_cost
 - `reached_total_count`：去重后已达到 `total_count` 上限
 - `budget_limit_reached`：达到可选的 `max_budget_usd` 费用预算上限
 
+## Skill 入口
+
+给一个关键词就能跑核心采集。默认最多 10 条。传入 `--extra-keyword` 会自动打开扩词。
+
+```bash
+# 只搜「北京胡同」，先拉 10 条
+xhs-apify skill "北京胡同" --count 10
+
+# 主词不够时扩词，并指定猫耳胡同、胡同美食
+xhs-apify skill "北京胡同" --count 10 --expand \
+  --extra-keyword "猫耳胡同" \
+  --extra-keyword "胡同美食"
+```
+
+Agent 侧说明见 `.cursor/skills/xhs-search/SKILL.md`。
+
 ## 运行测试
 
 ```bash
