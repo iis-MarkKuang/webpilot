@@ -7,6 +7,8 @@ description: 用小红书采集 CLI 按关键词挖笔记。用户给出关键�
 
 用户只要丢来一个关键词，就用仓库里的 `xhs-apify skill` 采集。不要自己拼 Apify 请求，也不要打印 `APIFY_API_TOKEN`。
 
+环境还没配好时，先按 `docs/getting-started.md` 拉代码、建虚拟环境、写入 `.env`。
+
 ## 什么时候用
 
 - 用户说搜索、采集、挖数据，并给出小红书关键词，例如「北京胡同」

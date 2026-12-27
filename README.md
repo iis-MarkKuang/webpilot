@@ -1,5 +1,7 @@
 # 小红书 Apify Python 采集工具 (`xhs-apify`)
 
+第一次使用请先看 [docs/getting-started.md](docs/getting-started.md)：拉代码、配环境、配 API Key、调用 Skill。
+
 基于 Apify Actor `blushing_parachute/everyinfra-xiaohongshu-api` 封装的可复用 Python 命令行工具与 SDK，完整覆盖其 12 项免 Cookie 小红书数据采集能力，内置参数本地校验、费用预览（`--dry-run`）、离线模拟模式（`--mock`）、手动分页控制与 JSON / JSONL / CSV 导出。
 
 ## 功能特点
