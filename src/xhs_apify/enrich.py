@@ -231,12 +231,8 @@ def _merge_detail_into_note(note: dict[str, Any], detail_item: dict[str, Any]) -
     if parsed["desc"]:
         note["desc"] = parsed["desc"]
 
-    existing_posted = str(note.get("posted_at") or "").strip()
     cand_posted = parsed["posted_at"]
-    if cand_posted and (
-        not existing_posted
-        or (existing_posted.endswith("T00:00:00+00:00") and not cand_posted.endswith("T00:00:00+00:00"))
-    ):
+    if cand_posted:
         note["posted_at"] = cand_posted
 
     if not str(note.get("title") or "").strip() and parsed["title"]:
