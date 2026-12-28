@@ -237,3 +237,64 @@ def test_canonicalize_and_dedupe_multisource_and_same_author_reposts():
     ]
     assert [n["rank"] for n in strict_clean] == [1, 2]
 
+
+def test_normalize_new_flat_everyinfra_search_schema():
+    items = [
+        {
+            "action": "search",
+            "record_id": "68725047000000001d00c5b3",
+            "data": {
+                "id": "68725047000000001d00c5b3",
+                "url": "https://www.xiaohongshu.com/explore/68725047000000001d00c5b3?xsec_token=abc",
+                "title": "好想念冬天的北京胡同",
+                "like_count": 29502,
+                "collect_count": 2435,
+                "comment_count": 1051,
+                "posted_at": "2025-08-07T00:00:00+00:00",
+                "image_url": "https://img.example/1.jpg",
+                "images": [
+                    "https://img.example/1.jpg",
+                    "https://img.example/2.jpg",
+                    "https://img.example/3.jpg",
+                ],
+                "author_name": "L1iiovo",
+                "author_id": "618f565d000000001000ece9",
+                "is_video": False,
+            },
+        },
+        {
+            "action": "search",
+            "record_id": "69315636000000000d03b5b8",
+            "data": {
+                "id": "69315636000000000d03b5b8",
+                "url": "https://www.xiaohongshu.com/explore/69315636000000000d03b5b8",
+                "title": "探访北京胡同平房",
+                "like_count": 225288,
+                "collect_count": 22313,
+                "comment_count": 9600,
+                "posted_at": "2026-04-11T00:00:00+00:00",
+                "image_url": "https://img.example/v1.jpg",
+                "images": ["https://img.example/v1.jpg"],
+                "author_name": "小暖的养老生活",
+                "author_id": "5f93bc060000000001002e14",
+                "is_video": True,
+            },
+        },
+    ]
+
+    norm_img = normalize_search_note(items[0])
+    assert norm_img["author_nickname"] == "L1iiovo"
+    assert norm_img["author_id"] == "618f565d000000001000ece9"
+    assert norm_img["note_type"] == "normal"
+    assert norm_img["posted_at"] == "2025-08-07T00:00:00+00:00"
+    assert norm_img["image_count"] == 3
+    assert norm_img["image_urls"] == "https://img.example/1.jpg | https://img.example/2.jpg | https://img.example/3.jpg"
+    assert norm_img["desc"] == ""
+
+    norm_vid = normalize_search_note(items[1])
+    assert norm_vid["author_nickname"] == "小暖的养老生活"
+    assert norm_vid["note_type"] == "video"
+    assert norm_vid["posted_at"] == "2026-04-11T00:00:00+00:00"
+    assert norm_vid["image_count"] == 1
+
+

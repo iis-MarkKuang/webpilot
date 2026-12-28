@@ -25,6 +25,7 @@ NOTE_CSV_COLUMNS = (
     "collected_count",
     "comment_count",
     "note_type",
+    "posted_at",
     "note_url",
     "cover_url",
     "image_count",
@@ -109,8 +110,10 @@ def _extract_image_urls(data: dict[str, Any]) -> list[str]:
     urls: list[str] = []
     seen: set[str] = set()
 
-    images_list = data.get("images_list")
-    if isinstance(images_list, list):
+    for list_key in ("images_list", "images"):
+        images_list = data.get(list_key)
+        if not isinstance(images_list, list):
+            continue
         for img in images_list:
             url = ""
             if isinstance(img, dict):
@@ -124,6 +127,8 @@ def _extract_image_urls(data: dict[str, Any]) -> list[str]:
             if url and url not in seen:
                 seen.add(url)
                 urls.append(url)
+        if urls:
+            break
 
     if not urls:
         existing_urls = data.get("image_urls")
@@ -178,7 +183,9 @@ def normalize_search_note(
         author_nickname = str(_pick_first(user_obj, "nickname", "nick_name", "name") or "").strip()
         author_id = str(_pick_first(user_obj, "userid", "user_id", "id") or "").strip()
     else:
-        author_nickname = str(_pick_first(merged, "author_nickname", "nickname") or "").strip()
+        author_nickname = str(
+            _pick_first(merged, "author_nickname", "author_name", "nickname") or ""
+        ).strip()
         author_id = str(_pick_first(merged, "author_id", "userid", "user_id") or "").strip()
 
     interact = merged.get("interact_info") if isinstance(merged.get("interact_info"), dict) else merged
@@ -193,6 +200,12 @@ def normalize_search_note(
         comment_raw = _pick_first(merged, "comments_count", "comment_count")
 
     note_type = str(_pick_first(merged, "type", "note_type") or "").strip()
+    if not note_type and isinstance(merged.get("is_video"), bool):
+        note_type = "video" if merged["is_video"] else "normal"
+
+    posted_at_raw = _pick_first(merged, "posted_at", "publish_time", "create_time")
+    posted_at = str(posted_at_raw).strip() if posted_at_raw is not None else ""
+
     note_url = str(_pick_first(merged, "note_url", "url") or "").strip()
     if not note_url and note_id:
         note_url = f"https://www.xiaohongshu.com/explore/{note_id}"
@@ -218,6 +231,7 @@ def normalize_search_note(
         "collected_count": parse_chinese_count(collected_raw),
         "comment_count": parse_chinese_count(comment_raw),
         "note_type": note_type,
+        "posted_at": posted_at,
         "note_url": note_url,
         "cover_url": cover_url,
         "image_count": len(image_urls),
@@ -412,7 +426,7 @@ def _summarize_item(item: dict[str, Any], idx: int) -> str:
     author = (
         _pick_first(user_obj, "nickname", "name")
         if isinstance(user_obj, dict)
-        else _pick_first(data, "nickname", "shop_name")
+        else _pick_first(data, "author_name", "nickname", "shop_name")
     )
 
     interact = data.get("interact_info") if isinstance(data.get("interact_info"), dict) else data
