@@ -121,7 +121,25 @@ CSV 可用 Excel 打开。里面有标题、正文、作者、点赞、笔记链
 - `actual_cost_usd`：本次花费
 - `output_csv`：结果文件路径
 
-## 6. 常见问题
+## 6. 补齐笔记正文（`desc`）
+
+EveryInfra 上游 `search` 接口改版后不再返回正文（`desc`）。如果分析需要完整正文，可以用 `xhs-apify enrich` 对已导出的 JSON 或 CSV 批量调 `note` 详情接口补齐正文和精确到秒的 `posted_at`（单条约 `$0.0073`，默认写到 `*_enriched.csv` / `*_enriched.json`，不覆盖原文件，并自动落盘断点支持中断续跑）：
+
+```bash
+# 1. 先预估费用（不扣费）
+xhs-apify enrich outputs/北京胡同_10.json --limit 10 --max-budget-usd 0.10 --dry-run
+
+# 2. 按筛选条件与预算上限补齐正文（例如只补点赞 >= 100 的笔记）
+xhs-apify enrich outputs/北京胡同_10.json --min-likes 100 --max-budget-usd 1.00
+```
+
+如果手里已有之前抓过的 JSON，只想零费用本地补齐新接口的 `author_nickname`、`note_type`、`posted_at` 和全部图片链接：
+
+```bash
+xhs-apify enrich outputs/旧文件.json --limit 0
+```
+
+## 7. 常见问题
 
 **提示缺少 Token**  
 确认已经 `source .venv/bin/activate`，并且 `.env` 里的 `APIFY_API_TOKEN` 不是空的。

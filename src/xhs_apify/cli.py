@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, Sequence
 
 from .client import MissingTokenError, XhsApifyClient
+from .enrich import EnrichProgress, enrich_notes_with_details, plan_enrich_notes
 from .exporter import SUPPORTED_FORMATS, format_items, infer_format, write_output
 from .workflow import (
     SEARCH_NOTES_TOOL_SCHEMA,
@@ -318,6 +319,66 @@ def build_parser() -> argparse.ArgumentParser:
     p_skill.add_argument("--mock", action="store_true", help="使用本地模拟数据，不消耗额度")
     p_skill.add_argument("-q", "--quiet", action="store_true", help="关闭进度日志")
 
+    # 17. enrich: backfill full note body (`desc`) & exact timestamps via `note` detail action
+    p_enrich = subparsers.add_parser(
+        "enrich",
+        help="批量调用笔记详情接口补齐正文（desc）和精确发布时间（支持预算上限与断点续传）",
+    )
+    p_enrich.add_argument("input_file", type=Path, help="已导出的 JSON 或 CSV 文件路径")
+    p_enrich.add_argument(
+        "--limit",
+        type=int,
+        default=None,
+        help="最多补抓多少条（设 0 可零费用仅从已有 JSON 的 raw 本地补齐作者/类型/图片并重导）",
+    )
+    p_enrich.add_argument(
+        "--min-likes",
+        type=int,
+        default=None,
+        help="仅对点赞数 >= N 的笔记补抓正文（用于控制成本）",
+    )
+    p_enrich.add_argument(
+        "--max-budget-usd",
+        type=float,
+        default=1.0,
+        help="本次补正文最高预算（USD，默认 1.0；单条参考价 $0.0073）",
+    )
+    p_enrich.add_argument(
+        "--node-type",
+        choices=NOTE_NODE_TYPES,
+        default="images",
+        help="详情接口节点类型（默认 images）",
+    )
+    p_enrich.add_argument(
+        "--force",
+        action="store_true",
+        help="强制重抓已有正文的记录（默认跳过已有 desc 的记录）",
+    )
+    p_enrich.add_argument(
+        "--checkpoint-dir",
+        type=Path,
+        default=None,
+        help="断点目录（每条详情落盘保存，中断重跑不重复扣费）",
+    )
+    p_enrich.add_argument(
+        "--output-csv",
+        type=Path,
+        default=None,
+        help="导出补全后的 CSV 路径（默认 <输入文件名>_enriched.csv）",
+    )
+    p_enrich.add_argument(
+        "--output-json",
+        type=Path,
+        default=None,
+        help="导出补全后的 JSON 路径（默认 <输入文件名>_enriched.json）",
+    )
+    p_enrich.add_argument("--token", default=None, help="Apify API Token（默认读取环境变量或 .env）")
+    p_enrich.add_argument("--actor-id", default=DEFAULT_ACTOR_ID, help=f"Apify Actor ID（默认: {DEFAULT_ACTOR_ID}）")
+    p_enrich.add_argument("--timeout", type=int, default=None, help="单条请求超时时间（秒）")
+    p_enrich.add_argument("--dry-run", action="store_true", help="只打印补抓计划与预估费用，不发起真实请求")
+    p_enrich.add_argument("--mock", action="store_true", help="使用本地模拟数据运行，不消耗额度")
+    p_enrich.add_argument("-q", "--quiet", action="store_true", help="关闭进度日志")
+
     return parser
 
 
@@ -435,6 +496,74 @@ def _run_skill(args: argparse.Namespace) -> int:
     return 0 if not result.error else 1
 
 
+def _run_enrich(args: argparse.Namespace) -> int:
+    input_path: Path = args.input_file
+    output_csv = args.output_csv or input_path.with_name(f"{input_path.stem}_enriched.csv")
+    output_json = args.output_json or input_path.with_name(f"{input_path.stem}_enriched.json")
+    checkpoint_dir = args.checkpoint_dir or input_path.parent / "checkpoints" / f"{input_path.stem}_enrich"
+
+    try:
+        if args.dry_run:
+            plan = plan_enrich_notes(
+                input_path=input_path,
+                node_type=args.node_type,
+                limit=args.limit,
+                min_likes=args.min_likes,
+                max_budget_usd=args.max_budget_usd,
+                force=args.force,
+                checkpoint_dir=checkpoint_dir,
+                output_csv=output_csv,
+                output_json=output_json,
+            )
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+            return 0
+
+        def _log_progress(p: EnrichProgress) -> None:
+            if not args.quiet:
+                if p.error:
+                    print(
+                        f"[enrich] {p.index}/{p.total_targets} {p.note_id} 失败: {p.error}",
+                        file=sys.stderr,
+                    )
+                else:
+                    src = "checkpoint" if p.from_checkpoint else "live"
+                    print(
+                        f"[enrich] {p.index}/{p.total_targets} {p.note_id} ({src}): "
+                        f"desc_len={p.desc_length} | 累计调用 {p.cumulative_live_calls} 次 | "
+                        f"约 ${p.cumulative_cost_usd:.4f}",
+                        file=sys.stderr,
+                    )
+
+        res = enrich_notes_with_details(
+            input_path=input_path,
+            node_type=args.node_type,
+            limit=args.limit,
+            min_likes=args.min_likes,
+            max_budget_usd=args.max_budget_usd,
+            force=args.force,
+            checkpoint_dir=checkpoint_dir,
+            output_csv=output_csv,
+            output_json=output_json,
+            token=args.token,
+            actor_id=args.actor_id,
+            mock=args.mock,
+            timeout_secs=args.timeout,
+            on_progress=_log_progress,
+        )
+    except ValidationError as exc:
+        print(f"[参数错误] {exc}", file=sys.stderr)
+        return 2
+    except MissingTokenError as exc:
+        print(f"[缺少 Token] {exc}", file=sys.stderr)
+        return 1
+    except Exception as exc:
+        print(f"[运行失败] {exc}", file=sys.stderr)
+        return 1
+
+    print(json.dumps(res.to_summary_dict(), ensure_ascii=False, indent=2))
+    return 0 if not res.error else 1
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -449,6 +578,9 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.command == "skill":
         return _run_skill(args)
+
+    if args.command == "enrich":
+        return _run_enrich(args)
 
     if args.command == "workflow":
         try:

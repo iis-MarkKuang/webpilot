@@ -74,6 +74,24 @@ xhs-apify skill "北京胡同" --count 10 --mock
 
 回复用户时给出条数、实际搜索词、文件路径，以及前几条的标题、作者、点赞和链接。不要输出 Token。
 
+## 补齐笔记正文（`desc`）
+
+上游 `search` 接口改版后不再返回正文（`desc`）。如果用户明确需要完整正文，可以对已导出的 JSON/CSV 使用 `xhs-apify enrich` 批量调用 `note` 详情接口（约 `$0.0073`/条，支持 `--limit`、`--min-likes`、`--max-budget-usd` 和断点续传）：
+
+```bash
+# 先看计划与预估费用（不扣费）
+xhs-apify enrich outputs/北京胡同_10.json --limit 10 --max-budget-usd 0.10 --dry-run
+
+# 实际补正文（默认输出 outputs/北京胡同_10_enriched.csv/.json，不覆盖原文件）
+xhs-apify enrich outputs/北京胡同_10.json --limit 10 --max-budget-usd 0.10
+```
+
+如果只是想把旧代码导出的 JSON 里的 `author_name`、`is_video`、`posted_at` 和全部 `images` 无损重导出（不调 API、零费用），传 `--limit 0` 即可：
+
+```bash
+xhs-apify enrich outputs/北京胡同_10.json --limit 0
+```
+
 ## 失败时
 
 - 提示缺少 Token：说明当前环境没有 `APIFY_API_TOKEN`，不要改用别的密钥，也不要把 Token 写进命令行或回复。

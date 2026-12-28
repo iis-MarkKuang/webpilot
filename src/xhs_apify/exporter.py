@@ -170,7 +170,7 @@ def normalize_search_note(
     note_id_raw = _pick_first(merged, "id", "note_id") or item.get("record_id") or ""
     note_id = str(note_id_raw).strip()
 
-    desc_raw = _pick_first(merged, "desc", "content")
+    desc_raw = _pick_first(merged, "desc", "text", "content")
     desc = str(desc_raw).strip() if desc_raw is not None else ""
 
     title_raw = _pick_first(merged, "title", "display_title")
